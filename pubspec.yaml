@@ -1,0 +1,33 @@
+name: http_pq
+description: >-
+  Post-quantum protection for HTTP requests at the application layer:
+  ML-DSA-87 message signatures (RFC 9421) and ML-KEM-1024 HPKE sealing of
+  request and response bodies, over ordinary HTTPS.
+version: 0.1.0-dev.1
+repository: https://github.com/EduardoYamauchi/http_pq
+issue_tracker: https://github.com/EduardoYamauchi/http_pq/issues
+topics:
+  - cryptography
+  - post-quantum
+  - http
+  - ml-kem
+  - ml-dsa
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  cnsa: ^1.0.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
+
+# BEGIN TEMPORARY OVERRIDE. Remove this block before publishing.
+# cnsa 1.0.0 is not on pub.dev yet, so the package resolves against a local
+# checkout of the release candidate. test/pubspec_test.dart ignores this
+# block and fails if any other runtime dependency appears.
+dependency_overrides:
+  cnsa:
+    path: ../cnsa-release
+# END TEMPORARY OVERRIDE.
