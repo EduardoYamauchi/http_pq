@@ -22,12 +22,3 @@ dependencies:
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.25.0
-
-# BEGIN TEMPORARY OVERRIDE. Remove this block before publishing.
-# cnsa 1.0.0 is not on pub.dev yet, so the package resolves against a local
-# checkout of the release candidate. test/pubspec_test.dart ignores this
-# block and fails if any other runtime dependency appears.
-dependency_overrides:
-  cnsa:
-    path: ../cnsa-release
-# END TEMPORARY OVERRIDE.
