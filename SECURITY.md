@@ -2,7 +2,7 @@
 
 ## Status
 
-This package is a pre-release and is not FIPS 140-3 validated. The known
+This package is not FIPS 140-3 validated. The known
 risks are listed in
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md).
 

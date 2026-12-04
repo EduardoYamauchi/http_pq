@@ -9,9 +9,10 @@ application layer, over ordinary HTTPS.
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/EduardoYamauchi/http_pq/badge)](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/http_pq)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**Pre-release.** This is version 0.1.0-dev.2. The wire format may change
-before 1.0, and a client and a server must run the same version. Read
-[Security](#security) before you rely on it.
+**Stable API, frozen wire format.** Since version 1.0.0 the public API
+follows semantic versioning and the wire format, format 1, does not
+change. The pre-releases 0.1.0-dev.1 and 0.1.0-dev.2 do not talk to it.
+Read [Security](#security) before you rely on it.
 
 **It does not change TLS.** The connection stays the platform's HTTPS,
 with whatever key exchange the platform negotiates. This package signs and
@@ -368,8 +369,7 @@ The numbers are from a run with Dart 3.12.
 - **Key management.** Generating, storing, distributing, rotating and
   revoking keys is the application's job.
 - **Interoperability.** Nobody else implements this wire format. Its media
-  types, one header field and its labels are provisional and not
-  registered.
+  types, one header field and its labels are not registered.
 - **Streaming.** Messages are held in memory as a whole.
 - **Certification.** No certification and no FIPS validation.
 - **Not tested:** Flutter on devices, HTTP/3, the proxies, load balancers
@@ -388,7 +388,7 @@ keys of a sealed response) with a statistical test. Five runs on one
 machine found no difference, which is not a proof. CI runs it as an
 informational job.
 
-![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot. Not yet: independent review of the composition, a registered wire format, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
+![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
@@ -404,6 +404,38 @@ informational job.
 - RFC 9458, Oblivious HTTP (the layout of sealed messages)
 - RFC 5869, HKDF, and RFC 2104, HMAC
 - FIPS 203 (ML-KEM), FIPS 204 (ML-DSA)
+
+## API stability
+
+The package follows semantic versioning. Since 1.0.0 a breaking change
+needs a new major version, and the changelog says so when it happens.
+
+[`doc/public_api.txt`](doc/public_api.txt) lists every public class,
+method and constant of the three libraries with its signature. CI
+compares it with the source on every commit, so the API cannot change
+without an edit of that file showing up in review.
+
+The wire format is frozen as format 1.
+[doc/PROTOCOL.md](doc/PROTOCOL.md) describes it, and three recorded
+exchanges in `test/vectors/format_1_exchange.dart` pin what it accepts.
+A change of the bytes would be a later format with its own identifier.
+A version that adds one keeps accepting format 1 until the next major
+version.
+
+These decisions hold from 1.0.0 on:
+
+- A message is a `PqRequest` or a `PqResponse` that is held in memory as
+  a whole.
+- A key is made from a seed and gives its seed back. There are no key
+  files.
+- `PqTransport` and `NonceStore` are the two interfaces an application
+  implements. A new method on either would be a breaking change.
+- Every rejection is a `PqException` with a `PqFailure`. A new value of
+  `PqFailure` would be a breaking change, because callers switch over
+  it.
+- The client returns only what the server signed, and the server hands
+  the application only what the client signed.
+- The package depends on `cnsa` and on nothing else at run time.
 
 ## Contributing
 

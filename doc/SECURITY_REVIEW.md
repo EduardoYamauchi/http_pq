@@ -5,7 +5,11 @@ independent audit. Its purpose is to say plainly what was checked, what is
 known to be weak and what is left to the application, so that a reviewer
 can start from the real picture.
 
-Last updated: 2026-12-04, for version 0.1.0-dev.2, a pre-release.
+Last updated: 2026-12-04, for version 1.0.0.
+
+Version 1.0.0 promises a stable API and a frozen wire format and nothing
+else. It was released with every risk below in the state the table
+shows.
 
 ## What the package is for
 
@@ -69,7 +73,7 @@ materializes in a typical use.
 | R-03 | No forward secrecy for sealed content | High | By design, documented |
 | R-04 | Key distribution, rotation and revocation are left to the application | High | By design, documented |
 | R-05 | In a browser, the pinned keys arrive over the TLS this package does not trust | High | Documented |
-| R-06 | Provisional identifiers and an unstable wire format | Medium | Open until 1.0 |
+| R-06 | Unregistered identifiers, and a frozen format with one implementation | Medium | Format frozen in 1.0.0. Identifiers unregistered |
 | R-07 | Replay protection depends on the nonce store and on clocks | Medium | Documented |
 | R-08 | Rejections are sent without a signature | Low | Documented |
 | R-09 | No constant-time guarantee, key material stays in memory | Medium | Inherited from the runtime, measured on one machine |
@@ -139,19 +143,24 @@ that cannot change the page, but not against an attacker who can serve a
 modified page. A signing key held by a page is also readable by any script
 that runs in that page.
 
-### R-06 Provisional identifiers, unstable format
+### R-06 Unregistered identifiers, a frozen format with one implementation
 
 Two media types, one header field name, the signature tag and two HPKE
 labels were made up for this package and are registered nowhere
-(doc/PROTOCOL.md lists them). The wire format can change in any release
-before 1.0, and a client and a server must then be updated together. The
-format has one implementation.
+(doc/PROTOCOL.md lists them). Another specification could come to use
+one of the names for something else.
 
-doc/PROTOCOL.md has the list of what has to happen before the format is
-frozen, under "Before the format is frozen". It has eleven entries. Four
-of them depend on people outside the project: the Internet-Draft behind
-the HPKE KEM, the revision of RFC 9180, a review and a second
-implementation.
+The wire format was frozen as format 1 in version 1.0.0.
+doc/PROTOCOL.md records the decisions under "The freeze". The freeze has
+a cost: a flaw in the format cannot be fixed inside format 1. The fix
+would be a later format, and both sides would have to move to it. The
+freeze was made with one implementation of the format, with the HPKE KEM
+defined by an Internet-Draft (R-14) and with R-01 open.
+
+What limits the damage: the `tag` parameter of the signature names the
+format, so a later format can run next to this one, and three recorded
+exchanges pin what format 1 accepts, so the freeze cannot be broken by
+accident.
 
 ### R-07 Replay protection
 
@@ -313,8 +322,9 @@ size of each exchange are visible.
 
 The HPKE KEM follows draft-connolly-cfrg-hpke-mlkem-04, the reference of
 its IANA entry, and the `ml-dsa-87` signature algorithm follows a C2SP
-specification. If the final documents differ, the package has to follow and
-the wire format changes. All primitives come from one package, `cnsa`, by
+specification. If the final documents differ, format 1 keeps what it
+was frozen on and the new definition goes into a later format, which
+clients and servers then have to move to. All primitives come from one package, `cnsa`, by
 the same maintainer, which has not been independently audited either.
 
 ### R-15 What was not tested

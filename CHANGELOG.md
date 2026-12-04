@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
-Breaking:
+First stable release. The public API is that of 0.1.0-dev.2 and now
+follows semantic versioning. The risk register in
+`doc/SECURITY_REVIEW.md` keeps every risk in the status it had, except
+R-06, which now describes the frozen format.
+
+Breaking, compared with the pre-releases:
 
 - The wire format is frozen as format 1. The `tag` parameter of the
   signature is now `http_pq/1`, and the two HPKE strings are
@@ -13,6 +18,8 @@ Breaking:
 
 Added:
 
+- The README has an API stability section that says what holds from
+  1.0.0 on.
 - Known answers for format 1: three recorded exchanges in
   `test/vectors/format_1_exchange.dart`, written by
   `tool/record_exchange.dart`, and 16 tests that open and verify them on

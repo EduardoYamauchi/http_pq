@@ -43,7 +43,7 @@ MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 MACHINE = "Apple M2 Max · macOS 27.2.1 · Dart 3.12.0, compiled ahead of time · 2026-12-04"
 
 # The code the numbers were measured on. A release sets this to its version.
-VERSION = "http_pq 0.1.0-dev.2"
+VERSION = "http_pq 1.0.0"
 SOURCE = "github.com/EduardoYamauchi/http_pq"
 
 
@@ -277,12 +277,12 @@ CHECKED = [
     "Round trips over a socket, over HTTP/2 and from Chrome with fetch",
     "Tampering and replay rejected, in memory and over a socket",
     "Timing measured on five secret-dependent operations",
-    "Public API pinned by a snapshot, releases published from CI",
+    "Public API pinned by a snapshot, wire format 1 by recorded exchanges",
 ]
 
 NOT_YET = [
     "Independent review of the composition",
-    "A registered wire format, frozen for 1.0",
+    "Registered identifiers for the wire format",
     "A second implementation of the format",
     "HTTP/3, deployed proxies and CDNs, other browsers",
     "Flutter on devices",
