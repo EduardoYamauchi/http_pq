@@ -243,6 +243,62 @@ the adapter.
 A request without content carries its 1593 bytes in a header field of about
 2.1 kB.
 
+Measured on a request and a response that each carry 1024 bytes of JSON,
+with a header field counted as its HTTP/1.1 line:
+
+| Message | Bytes added | Of which |
+| --- | --- | --- |
+| Signed request | 6513 | `Signature` 6190, `Signature-Input` 207, `Content-Digest` 116 |
+| Signed response | 6552 | `Signature` 6190, `Signature-Input` 246, `Content-Digest` 116 |
+| Signed and sealed request | 8131 | The three fields 6513, sealing 1618 |
+| Signed and sealed response | 6627 | The three fields 6552, sealing 75 |
+
+![Bar chart of the bytes added to one message that carries 1,024 bytes of JSON. Signed request 6,513 and signed response 6,552. Signed and sealed request 8,131 and response 6,627. The Signature field is 6,190 bytes of each.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/bytes-dark.png)
+
+## Speed
+
+Measured on an Apple M2 Max with macOS 27.2.1 and Dart 3.12.0, compiled
+ahead of time, on 2026-12-04. One exchange is a POST with 1024 bytes of
+JSON and a response of the same size, between a client and a server in
+one process over HTTPS on the loopback interface. Lower is better.
+
+![Bar chart of the time of one exchange. Plain HTTPS 0.16 ms, signed 12.3 ms, signed and sealed 13.8 ms. The four steps measured in memory add up to 11.3 ms signed and 12.4 ms signed and sealed.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/latency-dark.png)
+
+| Exchange over HTTPS, loopback | Median | 5th to 95th percentile |
+| --- | --- | --- |
+| Without this package | 0.16 ms | 0.15 to 0.18 ms |
+| Signed | 12.3 ms | 10.4 to 17.2 ms |
+| Signed and sealed | 13.8 ms | 11.9 to 17.6 ms |
+
+The protection costs about 12 to 14 ms of processor time for each
+exchange on this machine. Each message is signed once and verified once
+with ML-DSA-87, which the
+[cnsa README](https://pub.dev/packages/cnsa#speed) measures at 3.7 ms to
+sign and 2.3 ms to verify on the same machine. The steps, measured in
+memory:
+
+| Step | Signed | Signed and sealed |
+| --- | --- | --- |
+| Client protects the request | 3.36 ms | 4.05 ms |
+| Server verifies and opens it | 2.17 ms | 2.89 ms |
+| Server protects the response | 3.53 ms | 3.17 ms |
+| Client verifies and opens it | 2.21 ms | 2.29 ms |
+| Sum | 11.3 ms | 12.4 ms |
+
+The values are medians. The two steps that sign spread from about 2.5 to
+7.3 ms, because ML-DSA signing retries until a candidate signature is
+safe to publish. A network round trip adds its own time to both sides of
+the comparison.
+
+Run it yourself. The header of
+[`tool/benchmark.dart`](tool/benchmark.dart) shows how to create a
+throwaway certificate for the HTTPS run:
+
+```sh
+dart compile exe tool/benchmark.dart -o /tmp/http_pq_benchmark
+/tmp/http_pq_benchmark --certificate /tmp/cert.pem --key /tmp/key.pem
+```
+
 ## What is tested
 
 `dart test` runs 257 tests on the Dart VM, and 222 each compiled to
@@ -312,6 +368,8 @@ package adds around its secrets (HMAC, HKDF, the HPKE key schedule, the
 keys of a sealed response) with a statistical test. Five runs on one
 machine found no difference, which is not a proof. CI runs it as an
 informational job.
+
+![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot. Not yet: independent review of the composition, a registered wire format, a second implementation, HTTP/2, proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).

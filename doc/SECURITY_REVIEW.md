@@ -276,6 +276,11 @@ defaults. The package was tested with `HttpServer` of `dart:io` and with
 Chrome only. Whether a given proxy, load balancer or CDN passes these
 fields was not tested.
 
+Measured with `tool/benchmark.dart` on 2026-12-04: the three fields this
+package adds to a request are 6513 bytes as HTTP/1.1 lines, 6190 of them
+the `Signature` field. That leaves about 1.5 kB for every other header
+field under a limit of 8 kB.
+
 ### R-12 Cost of rejecting requests
 
 For a request from a stranger the server parses the signature fields and
@@ -284,6 +289,12 @@ identifier it performs one ML-DSA-87 verification before it can reject, and
 a SHA-512 over the content if the signature holds. The adapter limits the
 content to 1 MiB by default and reads it into memory. There is no rate
 limiting. Put the usual limits in front of the server.
+
+Measured with `tool/benchmark.dart` on an Apple M2 Max on 2026-12-04,
+ahead-of-time build: the server step that verifies a request with 1024
+bytes of content took 2.17 ms, and 2.89 ms when the request was sealed.
+That is the processor time a holder of a known key identifier can make
+the server spend with each request.
 
 ### R-13 Length and timing
 

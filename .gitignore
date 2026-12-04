@@ -3,3 +3,6 @@ pubspec.lock
 doc/api/
 coverage/
 .DS_Store
+
+# Intermediate files of tool/build_charts.py.
+doc/images/*.html

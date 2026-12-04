@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `tool/benchmark.dart` measures the bytes the protection adds to a
+  message and the time of an exchange next to plain HTTPS. The README has
+  the numbers of an Apple M2 Max in a new Speed section and under Sizes,
+  and the risk register quotes them under R-11 and R-12.
+- The README shows three charts: bytes added to a message, time of an
+  exchange and a summary of what is checked and what is not.
+  `tool/build_charts.py` draws them, and the published package leaves the
+  images out.
 - `tool/timing_check.dart`, a statistical timing check of the code that
   handles secrets: HMAC, HKDF, the HPKE key schedule, the keys of a sealed
   response and the comparison of byte strings. Five runs on one machine
