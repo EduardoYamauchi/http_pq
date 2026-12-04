@@ -183,7 +183,7 @@ void main() {
             '^pq=\\("@method" "@target-uri" "content-digest" "content-type" '
             '"x-trace"\\);created=$created;expires=${created + 60}'
             ';nonce="[A-Za-z0-9_-]{22}";keyid="client-1";alg="ml-dsa-87"'
-            r';tag="http_pq/0\.1"$',
+            r';tag="http_pq/1"$',
           ),
         ),
       );
@@ -202,7 +202,7 @@ void main() {
         '"@target-uri";req "content-digest";req '
         '"signature-input";req;key="pq");created=$created'
         ';expires=${created + 60};keyid="server-1";alg="ml-dsa-87"'
-        ';tag="http_pq/0.1"',
+        ';tag="http_pq/1"',
       );
     });
 
@@ -518,7 +518,7 @@ void main() {
         'signature not a byte sequence': {'signature': 'pq="text"'},
         'signature an inner list': {'signature': 'pq=(:AAAA:)'},
         'input not an inner list': {
-          'signature-input': 'pq="@method";tag="http_pq/0.1"',
+          'signature-input': 'pq="@method";tag="http_pq/1"',
         },
         'created missing': {
           'signature-input': input.replaceFirst(RegExp('created=[0-9]+;'), ''),

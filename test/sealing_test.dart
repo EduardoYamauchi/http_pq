@@ -20,7 +20,7 @@ Uint8List headerFor(int keyId) =>
 
 /// The HPKE `info` as the protocol document gives it.
 Uint8List infoFor(Uint8List header, Uint8List signerPublicKey) => concatBytes([
-  asciiBytes('http_pq/0.1 request'),
+  asciiBytes('http_pq/1 request'),
   [0],
   header,
   signerPublicKey,
@@ -33,7 +33,7 @@ Uint8List infoFor(Uint8List header, Uint8List signerPublicKey) => concatBytes([
   Uint8List enc,
   Uint8List responseNonce,
 ) {
-  final secret = context.export(asciiBytes('http_pq/0.1 response'), 32);
+  final secret = context.export(asciiBytes('http_pq/1 response'), 32);
   final prk = hkdfExtract(concatBytes([enc, responseNonce]), secret);
   return (
     hkdfExpand(prk, asciiBytes('key'), 32),

@@ -498,7 +498,7 @@ void main() {
       final parsed = parseSignature({
         'signature-input':
             'a=("@method" "x-a" "x-b";key="k" "x-c";req token)'
-            ';created=1;expires=2;keyid="k";tag="http_pq/0.1"',
+            ';created=1;expires=2;keyid="k";tag="http_pq/1"',
         'signature': 'a=:AAAA:',
       });
       expect(parsed.coveredFields, ['x-a']);
@@ -510,7 +510,7 @@ void main() {
   group('requireTimeWindow', () {
     ParsedSignature signature(int created, int expires) => parseSignature({
       'signature-input':
-          'a=();created=$created;expires=$expires;keyid="k";tag="http_pq/0.1"',
+          'a=();created=$created;expires=$expires;keyid="k";tag="http_pq/1"',
       'signature': 'a=:AAAA:',
     });
     void check(int created, int expires, {int now = 1000, int? max}) =>

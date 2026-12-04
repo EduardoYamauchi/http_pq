@@ -1,15 +1,21 @@
-# Wire format of http_pq 0.1
+# Wire format 1 of http_pq
 
 This document describes exactly what `http_pq` puts on the wire and what it
 accepts, with the section of the standard behind each rule. It is the
 reference for anyone who wants to check the package or talk to it from
 another language.
 
-Status: pre-release. The format is identified by the string `http_pq/0.1`
-and can change before version 1.0 of the package. Nobody else implements it
-yet, so no interoperability is claimed for the format as a whole. The parts
-that are plain standards (the signature and the digest) can be verified by
-any implementation of those standards that knows the `ml-dsa-87` algorithm.
+Status: frozen. The format is identified by the string `http_pq/1`, and
+version 1.0.0 of the package is the first to speak it. Its bytes do not
+change any more: a change would be a new format with a new identifier,
+as [The freeze](#the-freeze) describes. The pre-releases 0.1.0-dev.1 and
+0.1.0-dev.2 spoke the same layout under the identifier `http_pq/0.1` and
+do not talk to version 1.
+
+Nobody else implements the format yet, so no interoperability is claimed
+for it as a whole. The parts that are plain standards (the signature and
+the digest) can be verified by any implementation of those standards that
+knows the `ml-dsa-87` algorithm.
 
 Everything here was written from the primary texts, read on 2026-12-03.
 Where a text left a question open, the document says so in
@@ -54,22 +60,23 @@ later revision could change the definition. See [Open points](#open-points).
 
 ### Provisional
 
-These are not registered anywhere. They were chosen for this package, they
-carry its name so that they cannot be mistaken for a standard, and they will
-be replaced if a registered alternative appears.
+These are not registered anywhere. They were chosen for this package and
+carry its name so that they cannot be mistaken for a standard. Format 1
+keeps them as they are. A registered name would belong to a later format.
 
 | Identifier | Kind | Meaning |
 | --- | --- | --- |
 | `application/x.http-pq-req` | Media type in the unregistered `x.` tree of RFC 6838, section 3.4 | A sealed request |
 | `application/x.http-pq-res` | Media type, same tree | A sealed response |
 | `Http-Pq-Encapsulation` | HTTP field name | Carries a sealed request that has no content |
-| `http_pq/0.1` | Value of the `tag` signature parameter (RFC 9421, section 2.3) | Names this format and its version |
-| `http_pq/0.1 request` | Constant string of the HPKE `info` | As RFC 9458, section 4.6 asks of a new format |
-| `http_pq/0.1 response` | HPKE exporter context | Same |
+| `http_pq/1` | Value of the `tag` signature parameter (RFC 9421, section 2.3) | Names this format and its version |
+| `http_pq/1 request` | Constant string of the HPKE `info` | As RFC 9458, section 4.6 asks of a new format |
+| `http_pq/1 response` | HPKE exporter context | Same |
 | `pq` | Label of the signature in `Signature-Input` and `Signature` | Verifiers do not depend on it, except as noted in deviation 9 |
 
-RFC 6838 discourages the `x.` tree. It is used on purpose while the format
-is not stable, since a registration would be premature.
+RFC 6838 discourages the `x.` tree. Format 1 uses it all the same,
+because a name in the vendor tree has to be registered and no
+registration was made.
 
 ## Keys
 
@@ -142,7 +149,7 @@ listed under [Deviations](#deviations) (numbers 12 and 13):
 ```
 hdr  = concat(encode(1, key_id), encode(2, 0x0042),
               encode(2, 0x0002), encode(2, 0x0002))
-info = concat(encode_str("http_pq/0.1 request"), encode(1, 0), hdr,
+info = concat(encode_str("http_pq/1 request"), encode(1, 0), hdr,
               signer_public_key)
 enc, sctxt = SetupBaseS(pkR, info)
 ct   = sctxt.Seal("", sealed_content)
@@ -194,7 +201,7 @@ The signature parameters (section 2.3), in this order:
 | `nonce` | String | 16 random bytes in base64url without padding (22 characters) |
 | `keyid` | String | The key identifier of the client |
 | `alg` | String | `ml-dsa-87` |
-| `tag` | String | `http_pq/0.1` |
+| `tag` | String | `http_pq/1` |
 
 The signature base is created as in RFC 9421, section 2.5. The signature is
 `HTTP_SIGN` of `ml-dsa-87`: ML-DSA-87 over the bytes of the signature base,
@@ -207,7 +214,7 @@ The request then carries, under the label `pq`:
 Signature-Input: pq=("@method" "@target-uri" "content-digest" \
   "content-type");created=1796348580;expires=1796348640;\
   nonce="pXq0Vd8k1nJmY3o0c2FsdA";keyid="client-1";alg="ml-dsa-87";\
-  tag="http_pq/0.1"
+  tag="http_pq/1"
 Signature: pq=:xKriy5low0dLvy9C...:
 ```
 
@@ -224,7 +231,7 @@ processing, and the request is rejected with the reason in the right column
 | --- | --- | --- |
 | 1 | `Signature-Input` and `Signature` are present. | `missingSignature` |
 | 2 | Both parse as Dictionaries (RFC 9421, section 3.2, steps 1 to 3). | `malformedMessage` |
-| 3 | Exactly one member of `Signature-Input` is an Inner List whose `tag` parameter is the String `http_pq/0.1`. Other signatures are ignored. | `missingSignature` if none, `malformedMessage` if several |
+| 3 | Exactly one member of `Signature-Input` is an Inner List whose `tag` parameter is the String `http_pq/1`. Other signatures are ignored. | `missingSignature` if none, `malformedMessage` if several |
 | 4 | `Signature` has a Byte Sequence under the same label. | `malformedMessage` |
 | 5 | `alg` is absent or the String `ml-dsa-87` (section 3.2, step 6). | `invalidSignature` |
 | 6 | `created` and `expires` are Integers, `keyid` is a String, `nonce` is a String. | `malformedMessage` |
@@ -283,7 +290,7 @@ Encapsulated Response {
 built as in RFC 9458, section 4.4, with `max(Nn, Nk) = 32`:
 
 ```
-secret = context.Export("http_pq/0.1 response", 32)
+secret = context.Export("http_pq/1 response", 32)
 response_nonce = random(32)
 salt = concat(enc, response_nonce)
 prk = Extract(salt, secret)
@@ -332,7 +339,7 @@ described for a request. The algorithm is the same.
 Signature-Input: pq=("@status" "content-digest" "content-type" \
   "@method";req "@target-uri";req "content-digest";req \
   "signature-input";req;key="pq");created=1796348580;\
-  expires=1796348640;keyid="server-1";alg="ml-dsa-87";tag="http_pq/0.1"
+  expires=1796348640;keyid="server-1";alg="ml-dsa-87";tag="http_pq/1"
 ```
 
 The status code is from 200 to 599.
@@ -499,54 +506,64 @@ Appendix B.2.2 of RFC 9421 uses `@query-param` and is expected to fail
 (deviation 1). The signatures of the RFC examples are not checked, because
 they use RSA, ECDSA, HMAC-SHA-256 and Ed25519.
 
-## Before the format is frozen
+## The freeze
 
-Version 1.0 of the package promises a wire format that does not change.
-This is the list of what stands between `http_pq/0.1` and that promise, as
-of 2026-12-04. Nothing on it is done.
+Format 1 was frozen on 2026-12-04, with version 1.0.0 of the package.
+These are the decisions taken then. Four of them concern things the
+project does not control, and they are recorded as limits.
 
-Outside the project's control:
+What the format is pinned to:
 
-1. The reference of HPKE KEM `0x0042` is an individual Internet-Draft,
-   draft-connolly-cfrg-hpke-mlkem-04. A frozen format has to name a
-   stable text. Either the draft becomes an RFC with the same
-   construction, or the format is frozen on revision 04 by name and
-   accepts that it may differ from the RFC.
-2. The revision of RFC 9180, draft-ietf-hpke-hpke, was read at revision
-   06. The key schedule this package uses has to be the one of the
-   published document.
-3. A review of the composition by someone outside the project (R-01 of
-   the risk register). A change that a review asks for is cheap before
-   the freeze and a new format after it.
-4. A second implementation, in any language, that exchanges messages with
-   this one. Until then the format is checked against the standards under
-   it and against itself.
+1. The HPKE KEM `0x0042` as draft-connolly-cfrg-hpke-mlkem-04 defines it,
+   the reference of its IANA entry on 2026-12-03. The implementation
+   reproduces the ML-KEM-1024 vector of draft-ietf-hpke-pq-04. If the RFC
+   that follows defines the KEM differently, format 1 keeps the definition
+   of revision 04 and the RFC's definition goes into a later format.
+2. The key schedule of RFC 9180. draft-ietf-hpke-hpke was read at
+   revision 06, which keeps it for HKDF-based ciphersuites. The same rule
+   applies if the published revision differs.
 
-In the project's hands:
+What stays open and is not hidden by the version number:
 
-5. Final names for the two media types. They are in the unregistered
-   `x.` tree today. RFC 6838 describes the vendor tree in section 3.2 and
-   the registration procedure in section 5. No registration was started.
-6. A final name for the `Http-Pq-Encapsulation` field, and its entry in
-   the HTTP Field Name Registry (RFC 9110, section 16.3.1). No
-   registration was started.
-7. The final value of the `tag` parameter and of the two HPKE strings,
-   which carry the version `0.1` today. Changing them is a change of the
-   format, so it happens once, at the freeze, and clients and servers
-   move together.
-8. Published vectors for a sealed request and a sealed response, so that
-   a second implementation has known bytes to compare with. Today the
-   tests rebuild the sealed formats from the HPKE and HKDF functions.
-9. A written decision on each deviation of this document, because each
-   one becomes part of the frozen format: keep it, or lift it first.
-10. A written decision on what the format will not get in version 1:
-    forward secrecy for sealed content (R-03), padding (R-13) and
-    streaming (R-15). Adding one of them later means a second format next
-    to the first.
-11. A rule for the version after the freeze: how a server that speaks two
-    formats tells them apart, and how long it accepts the old one. The
-    `tag` parameter and the media types can carry it. The rule is not
-    written.
+3. Nobody outside the project has reviewed the composition (R-01 of the
+   risk register). A flaw that a review finds cannot be fixed inside
+   format 1. The fix would be a later format.
+4. There is no second implementation. The format was checked against the
+   standards under it, against the recorded exchange below and against
+   itself.
+
+What was decided about the names:
+
+5. The two media types stay in the unregistered `x.` tree of RFC 6838.
+6. The field name `Http-Pq-Encapsulation` stays. It has no entry in the
+   HTTP Field Name Registry (RFC 9110, section 16.3.1).
+7. The `tag` parameter is `http_pq/1`, and the two HPKE strings are
+   `http_pq/1 request` and `http_pq/1 response`. The pre-releases wrote
+   `0.1` in their place, which is the only difference on the wire.
+
+What was decided about the content of the format:
+
+8. A recorded exchange is published in
+   `test/vectors/format_1_exchange.dart`: the seeds of the three test
+   keys, a sealed request, its sealed response and what both open to.
+   `test/format_vector_test.dart` opens it on every platform, so a change
+   of the bytes that format 1 accepts fails a test.
+9. Every deviation in [Deviations](#deviations) is part of format 1 as
+   written. Lifting one that changes what a verifier accepts, such as
+   supporting `@query-param`, is possible in a minor version only if
+   messages that format 1 accepts today stay accepted and mean the same.
+10. Format 1 has no forward secrecy for sealed content (R-03), no padding
+    (R-13) and no streaming (R-15). Each of them would change the bytes,
+    so each would come as a later format next to this one.
+
+How a later format arrives:
+
+11. The `tag` parameter of the signature selects the format. Every
+    message of this package except a rejection is signed, so every message
+    names its format before anything is opened. A later format gets a new
+    tag, such as `http_pq/2`, and new HPKE strings. A version of the
+    package that adds a format keeps accepting format 1 until the next
+    major version, and its changelog says when format 1 goes away.
 
 ## Open points
 

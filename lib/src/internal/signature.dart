@@ -18,7 +18,7 @@ const String signatureAlgorithm = 'ml-dsa-87';
 /// Value of the `tag` signature parameter (RFC 9421, section 2.3). It
 /// names this wire format and its version, and it is how a verifier finds
 /// the signature of this package among others.
-const String signatureTag = 'http_pq/0.1';
+const String signatureTag = 'http_pq/1';
 
 /// Label of the signature in the `Signature-Input` and `Signature` fields.
 /// Verifiers do not rely on it (RFC 9421, section 7.2.5).

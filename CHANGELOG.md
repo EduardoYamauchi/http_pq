@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Breaking:
+
+- The wire format is frozen as format 1. The `tag` parameter of the
+  signature is now `http_pq/1`, and the two HPKE strings are
+  `http_pq/1 request` and `http_pq/1 response`. Nothing else on the wire
+  changed, but a client or a server of 0.1.0-dev.1 or 0.1.0-dev.2 does
+  not talk to this version. `doc/PROTOCOL.md` records the decisions of
+  the freeze and how a later format would arrive.
+
 ## 0.1.0-dev.2
 
 Second pre-release. The wire format `http_pq/0.1` and the public API of

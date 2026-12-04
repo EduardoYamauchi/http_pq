@@ -27,11 +27,11 @@ const String sealedResponseMediaType = 'application/x.http-pq-res';
 const String encapsulationHeader = 'http-pq-encapsulation';
 
 /// Constant string of the HPKE `info` (RFC 9458, section 4.3, step 2).
-const String _requestLabel = 'http_pq/0.1 request';
+const String _requestLabel = 'http_pq/1 request';
 
 /// Constant string of the HPKE exporter context (RFC 9458, section 4.4,
 /// step 1).
-const String _responseLabel = 'http_pq/0.1 response';
+const String _responseLabel = 'http_pq/1 response';
 
 /// Length of the header of an Encapsulated Request: the key identifier and
 /// the three HPKE identifiers.

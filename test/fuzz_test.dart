@@ -62,10 +62,10 @@ const List<String> _dictionaries = [
       'Y7kxvUdBeoGlODJ6+SfaPg==:',
   'pq=("@method" "@target-uri" "content-digest" "content-type" "x-trace")'
       ';created=1796299200;expires=1796299260;nonce="AAAAAAAAAAAAAAAAAAAAAA"'
-      ';keyid="client-1";alg="ml-dsa-87";tag="http_pq/0.1"',
+      ';keyid="client-1";alg="ml-dsa-87";tag="http_pq/1"',
   'pq=("@status" "content-digest" "@method";req "@target-uri";req '
       '"content-digest";req "signature-input";req;key="pq");created=1'
-      ';expires=2;keyid="server-1";alg="ml-dsa-87";tag="http_pq/0.1"',
+      ';expires=2;keyid="server-1";alg="ml-dsa-87";tag="http_pq/1"',
   'sig1=:AAAA:, sig2=:BBBB:;x=1',
   '',
 ];
