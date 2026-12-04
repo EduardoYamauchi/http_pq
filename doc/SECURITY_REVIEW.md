@@ -79,6 +79,7 @@ materializes in a typical use.
 | R-14 | Depends on drafts and on one upstream package | Medium | Open |
 | R-15 | Not tested on phones, with HTTP/2, behind proxies or with other HTTP clients | Medium | Open |
 | R-16 | Single maintainer | Medium | Open |
+| R-17 | Compromise of the release pipeline | High | Mitigated for releases after 0.1.0-dev.1 |
 
 ### R-01 No independent review
 
@@ -280,6 +281,24 @@ the same maintainer, which has not been independently audited either.
 
 One person maintains the package. Reviews and fixes depend on that
 person's time.
+
+### R-17 Compromise of the release pipeline
+
+The package has one runtime dependency, `cnsa`, and a test fails if
+another is added. The GitHub Actions of the workflows are pinned to commit
+hashes, and Dependabot proposes their updates.
+
+Releases are published by `.github/workflows/publish.yml` when a version
+tag is pushed: CI gets a short-lived OIDC token that pub.dev accepts for
+this repository only, and the job waits for a manual approval. There is no
+long-lived publishing secret to steal.
+
+The OpenSSF Scorecard checks run on the repository every week and on every
+push to `main`, and
+[the result is public](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/http_pq).
+
+Version 0.1.0-dev.1 was uploaded from the maintainer's machine, before
+that workflow existed.
 
 ## Reporting
 

@@ -3,6 +3,12 @@
 Post-quantum protection for HTTP requests in Dart and Flutter, at the
 application layer, over ordinary HTTPS.
 
+[![pub.dev](https://img.shields.io/pub/v/http_pq?logo=dart&label=pub.dev&include_prereleases)](https://pub.dev/packages/http_pq)
+[![pub points](https://img.shields.io/pub/points/http_pq?logo=dart&label=pub%20points)](https://pub.dev/packages/http_pq/score)
+[![CI](https://github.com/EduardoYamauchi/http_pq/actions/workflows/ci.yml/badge.svg)](https://github.com/EduardoYamauchi/http_pq/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/EduardoYamauchi/http_pq/badge)](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/http_pq)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **Pre-release.** This is version 0.1.0-dev.1. The wire format may change
 before 1.0, and a client and a server must run the same version. Read
 [Security](#security) before you rely on it.
@@ -303,7 +309,7 @@ The primitives come from [`cnsa`](https://pub.dev/packages/cnsa). Dart
 gives no constant-time guarantee and cannot erase key material from memory.
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
-16 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
+17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
 
 ## References
 

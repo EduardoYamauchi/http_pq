@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The OpenSSF Scorecard checks run on the repository every week and on
+  every push to `main`, and the README shows the result. The risk register
+  gained R-17, the release pipeline, which the publishing workflow and the
+  pinned actions mitigate.
 - `doc/public_api.txt` lists the public API of `http_pq.dart`, `io.dart`
   and `web.dart` with full signatures. `tool/api_snapshot.dart` writes it,
   and a test and a CI step fail when the source and the snapshot disagree.
