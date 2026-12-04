@@ -499,6 +499,55 @@ Appendix B.2.2 of RFC 9421 uses `@query-param` and is expected to fail
 (deviation 1). The signatures of the RFC examples are not checked, because
 they use RSA, ECDSA, HMAC-SHA-256 and Ed25519.
 
+## Before the format is frozen
+
+Version 1.0 of the package promises a wire format that does not change.
+This is the list of what stands between `http_pq/0.1` and that promise, as
+of 2026-12-04. Nothing on it is done.
+
+Outside the project's control:
+
+1. The reference of HPKE KEM `0x0042` is an individual Internet-Draft,
+   draft-connolly-cfrg-hpke-mlkem-04. A frozen format has to name a
+   stable text. Either the draft becomes an RFC with the same
+   construction, or the format is frozen on revision 04 by name and
+   accepts that it may differ from the RFC.
+2. The revision of RFC 9180, draft-ietf-hpke-hpke, was read at revision
+   06. The key schedule this package uses has to be the one of the
+   published document.
+3. A review of the composition by someone outside the project (R-01 of
+   the risk register). A change that a review asks for is cheap before
+   the freeze and a new format after it.
+4. A second implementation, in any language, that exchanges messages with
+   this one. Until then the format is checked against the standards under
+   it and against itself.
+
+In the project's hands:
+
+5. Final names for the two media types. They are in the unregistered
+   `x.` tree today. RFC 6838 describes the vendor tree in section 3.2 and
+   the registration procedure in section 5. No registration was started.
+6. A final name for the `Http-Pq-Encapsulation` field, and its entry in
+   the HTTP Field Name Registry (RFC 9110, section 16.3.1). No
+   registration was started.
+7. The final value of the `tag` parameter and of the two HPKE strings,
+   which carry the version `0.1` today. Changing them is a change of the
+   format, so it happens once, at the freeze, and clients and servers
+   move together.
+8. Published vectors for a sealed request and a sealed response, so that
+   a second implementation has known bytes to compare with. Today the
+   tests rebuild the sealed formats from the HPKE and HKDF functions.
+9. A written decision on each deviation of this document, because each
+   one becomes part of the frozen format: keep it, or lift it first.
+10. A written decision on what the format will not get in version 1:
+    forward secrecy for sealed content (R-03), padding (R-13) and
+    streaming (R-15). Adding one of them later means a second format next
+    to the first.
+11. A rule for the version after the freeze: how a server that speaks two
+    formats tells them apart, and how long it accepts the old one. The
+    `tag` parameter and the media types can carry it. The rule is not
+    written.
+
 ## Open points
 
 Things this document cannot state as facts.

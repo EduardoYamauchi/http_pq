@@ -147,6 +147,12 @@ labels were made up for this package and are registered nowhere
 before 1.0, and a client and a server must then be updated together. The
 format has one implementation.
 
+doc/PROTOCOL.md has the list of what has to happen before the format is
+frozen, under "Before the format is frozen". It has eleven entries. Four
+of them depend on people outside the project: the Internet-Draft behind
+the HPKE KEM, the revision of RFC 9180, a review and a second
+implementation.
+
 ### R-07 Replay protection
 
 - The default nonce store lives in the memory of one process. A second
@@ -341,7 +347,10 @@ the same maintainer, which has not been independently audited either.
 - HTTP clients other than `HttpClient` and `fetch`, and servers other than
   `HttpServer`. The `PqTransport` interface and `PqServer.open` are meant
   for them.
-- Browsers other than Chrome.
+- Browsers other than Chrome. On 2026-12-04 Firefox did not start inside
+  the sandbox the tests ran in on the development machine, and Safari was
+  not tried. `dart test -p firefox` and `dart test -p safari` are the
+  commands, and CI runs neither.
 - The oldest SDK the pubspec allows, 3.9.0. CI is set up to test it.
 - Content of more than a few hundred kilobytes. Messages are held in
   memory as a whole. There is no streaming.
