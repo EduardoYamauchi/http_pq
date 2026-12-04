@@ -4,9 +4,8 @@ Post-quantum protection for HTTP requests in Dart and Flutter, at the
 application layer, over ordinary HTTPS.
 
 **Pre-release.** This is version 0.1.0-dev.1. The wire format may change
-before 1.0, and a client and a server must run the same version. The
-package has not been audited. Read [Security](#security) before you rely on
-it.
+before 1.0, and a client and a server must run the same version. Read
+[Security](#security) before you rely on it.
 
 **It does not change TLS.** The connection stays the platform's HTTPS,
 with whatever key exchange the platform negotiates. This package signs and
@@ -287,7 +286,7 @@ The numbers are from a run with Dart 3.12.
   types, one header field and its labels are provisional and not
   registered.
 - **Streaming.** Messages are held in memory as a whole.
-- **Review.** No independent audit, no certification, no FIPS validation.
+- **Certification.** No certification and no FIPS validation.
 - **Not tested:** Flutter on devices, HTTP/2, proxies and CDNs, browsers
   other than Chrome.
 
@@ -296,11 +295,8 @@ The full list, with reasons, is the
 
 ## Security
 
-This package has not been independently audited, and the way it combines
-its building blocks has not been reviewed by a cryptographer. The
-primitives come from [`cnsa`](https://pub.dev/packages/cnsa), which has
-not been audited either. Dart gives no constant-time guarantee and cannot
-erase key material from memory.
+The primitives come from [`cnsa`](https://pub.dev/packages/cnsa). Dart
+gives no constant-time guarantee and cannot erase key material from memory.
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 16 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
