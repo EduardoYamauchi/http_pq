@@ -498,9 +498,22 @@ The Wycheproof files are from https://github.com/C2SP/wycheproof at commit
 c0cfeee0. RFC 5869 has no SHA-384 vectors, and no NIST vector set for
 HKDF-SHA-384 was used.
 
-There is no published vector for the sealed formats of this package, since
-they are its own. `test/sealing_test.dart` builds and opens them a second
-time from the HPKE and HKDF functions, following this document.
+The sealed formats are this package's own, so no outside vector exists
+for them. Two things stand in:
+
+- `test/sealing_test.dart` builds and opens them a second time from the
+  HPKE and HKDF functions, following this document.
+- `test/vectors/format_1_exchange.dart` holds three recorded exchanges of
+  format 1 as JSON text: a sealed POST with its sealed response, a sealed
+  GET whose sealed part travels in a field, and a signed POST that is not
+  sealed. It gives the seeds of the three test keys, the time, the
+  messages of the application and the messages on the wire.
+  `test/format_vector_test.dart` opens the requests through `PqServer`
+  and verifies and opens the responses with the keys the requests yield.
+  The file was written once by `tool/record_exchange.dart`. Sealing and
+  hedged signing are random, so the tool cannot write the same bytes
+  twice, and an implementation is checked by opening the file, not by
+  reproducing it.
 
 Appendix B.2.2 of RFC 9421 uses `@query-param` and is expected to fail
 (deviation 1). The signatures of the RFC examples are not checked, because

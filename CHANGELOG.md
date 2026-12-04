@@ -11,6 +11,13 @@ Breaking:
   not talk to this version. `doc/PROTOCOL.md` records the decisions of
   the freeze and how a later format would arrive.
 
+Added:
+
+- Known answers for format 1: three recorded exchanges in
+  `test/vectors/format_1_exchange.dart`, written by
+  `tool/record_exchange.dart`, and 16 tests that open and verify them on
+  the Dart VM, in JavaScript and in WebAssembly.
+
 ## 0.1.0-dev.2
 
 Second pre-release. The wire format `http_pq/0.1` and the public API of

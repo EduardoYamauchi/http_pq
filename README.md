@@ -301,7 +301,7 @@ dart compile exe tool/benchmark.dart -o /tmp/http_pq_benchmark
 
 ## What is tested
 
-`dart test` runs 262 tests on the Dart VM, and 222 each compiled to
+`dart test` runs 278 tests on the Dart VM, and 238 each compiled to
 JavaScript and to WebAssembly in Chrome. The 62 tests that need `dart:io`
 run on the VM only, and 22 tests of the `fetch` transport run in the
 browser only.
@@ -318,6 +318,10 @@ browser only.
   draft-ietf-hpke-pq-04.
 - **HMAC and HKDF with SHA-384.** RFC 4231 and Project Wycheproof (174 and
   83 cases). No NIST vectors were used for these two.
+- **Known answers for the wire format.** Three exchanges of format 1
+  were recorded once: a sealed POST, a sealed GET and a signed POST that
+  is not sealed. The tests open and verify the recorded bytes on every
+  platform, so a change of what the format accepts fails a test.
 - **Round trips** in memory, over a real socket between `HttpClient` and
   `HttpServer`, and from Chrome with `fetch` to a server on the Dart VM.
 - **Intermediaries.** A reverse proxy in front of the server and a
