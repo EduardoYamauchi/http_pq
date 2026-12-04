@@ -1,3 +1,11 @@
+// Base64 for data that travels in the clear: signatures, digests, sealed
+// content and nonces.
+//
+// The encoder indexes a table and the decoder branches on the characters,
+// so the running time depends on the data. Do not use this file for a key
+// or a shared secret. `test/secret_handling_test.dart` fails if a file
+// that handles secrets imports it.
+
 import 'dart:typed_data';
 
 const String _alphabet =

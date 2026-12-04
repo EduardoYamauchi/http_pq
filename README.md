@@ -239,8 +239,8 @@ A request without content carries its 1593 bytes in a header field of about
 
 ## What is tested
 
-`dart test` runs 242 tests on the Dart VM, and 222 each compiled to
-JavaScript and to WebAssembly in Chrome. The 42 tests that need `dart:io`
+`dart test` runs 245 tests on the Dart VM, and 222 each compiled to
+JavaScript and to WebAssembly in Chrome. The 45 tests that need `dart:io`
 run on the VM only, and 22 tests of the `fetch` transport run in the
 browser only.
 

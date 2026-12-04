@@ -190,6 +190,29 @@ The code added here handles secrets in HMAC, HKDF and the HPKE key
 schedule, where the running time depends on lengths only as far as the
 runtime allows. No timing measurement was made for this package.
 
+On 2026-12-04 the code that sees a seed, a shared secret or a key derived
+from one was read for four things: a branch, a table index, a division or
+a multiplication of a 0 or 1 bit that depends on the secret. The last one
+follows risk R-15 of the cnsa register, where a Base64 decoder that
+multiplied such bits took a time that depended on the key on some
+processors.
+
+| File | What it does with secrets | Found |
+| --- | --- | --- |
+| `lib/src/keys.dart` | Passes seeds to and from `cnsa` | Nothing |
+| `lib/src/internal/hkdf.dart` | HMAC and HKDF with SHA-384 | Nothing. The branches depend on the length of the key and of the output |
+| `lib/src/internal/hpke.dart` | Key schedule, nonces, export | Nothing. The loop that writes the sequence number depends on that number, which is public |
+| `lib/src/internal/sealing.dart` | Response keys, sealed plaintext | Nothing in the key derivation. The plaintext is parsed with branches after it authenticated, and a malformed plaintext is reported like one that does not decrypt |
+| `lib/src/internal/bytes.dart` | Random bytes, comparison | Nothing. The comparison does not stop at the first difference |
+| `lib/src/internal/base64.dart` | Nothing | Encodes with a lookup table and decodes with branches. It only sees signatures, digests, sealed content and nonces, which travel in the clear |
+
+No change to the code was needed. `test/secret_handling_test.dart` fails
+if one of the first five files imports the Base64 code or contains a
+division operator.
+
+This was a reading of the source by the author of the code. It is not a
+measurement and not a review by someone else (R-01).
+
 ### R-10 Intermediaries
 
 Anything between the two ends that changes a signed part of a message

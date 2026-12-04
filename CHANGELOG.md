@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The code that handles seeds, shared secrets and derived keys was read
+  for a branch, a table index, a division or a multiplication of a 0 or 1
+  bit that depends on a secret. Nothing was found and no code changed.
+  The risk register lists the files, and a new test fails if one of them
+  imports the Base64 code or divides.
 - Requires cnsa 1.1.0 or later. Every test passes with it on the Dart VM,
   in JavaScript and in WebAssembly.
 
