@@ -16,8 +16,8 @@ import 'package:cnsa/cnsa.dart';
 final class PqSigningKey {
   PqSigningKey._(this._keyPair);
 
-  /// Generates a new key pair from the platform's secure random number
-  /// generator.
+  /// Generates a new key pair from the platform's cryptographic random
+  /// number generator.
   factory PqSigningKey.generate() => PqSigningKey._(MlDsa87.generateKeyPair());
 
   /// Rebuilds the key pair that a 32-byte [seed] determines.
@@ -52,8 +52,8 @@ final class PqSigningKey {
 final class PqSealingKey {
   PqSealingKey._(this._keyPair);
 
-  /// Generates a new key pair from the platform's secure random number
-  /// generator.
+  /// Generates a new key pair from the platform's cryptographic random
+  /// number generator.
   factory PqSealingKey.generate() =>
       PqSealingKey._(MlKem1024.generateKeyPair());
 

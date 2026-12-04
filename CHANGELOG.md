@@ -1,0 +1,24 @@
+# Changelog
+
+## 0.1.0-dev.1
+
+First pre-release. The wire format, identified by `http_pq/0.1`, may change
+before 1.0, and a client and a server must run the same version.
+
+Added:
+
+- `PqClient`: signs requests with ML-DSA-87 as HTTP Message Signatures
+  (RFC 9421), seals their content with HPKE (ML-KEM-1024, HKDF-SHA384,
+  AES-256-GCM), and verifies and opens the responses. Sends with
+  `HttpClient` of `dart:io` or with `fetch` on the web.
+- `PqServer`: verifies and opens requests and protects the responses,
+  independent of any HTTP framework. `PqHttpAdapter` in
+  `package:http_pq/io.dart` connects it to `HttpServer`.
+- `PqSigningKey` and `PqSealingKey`, generated or rebuilt from a seed.
+- Replay protection with a time window and a `NonceStore`, with
+  `MemoryNonceStore` as the default.
+- `PqException` with a `PqFailure` reason for every rejected message.
+- `PqTransport`, the interface for other HTTP clients, with `PqIoTransport`
+  and `PqFetchTransport`.
+- `doc/PROTOCOL.md`, the wire format with its references and deviations,
+  and `doc/SECURITY_REVIEW.md`, the risk register.

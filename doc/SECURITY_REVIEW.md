@@ -46,7 +46,7 @@ communication.
 | Sealed formats | Built and opened a second time from HPKE and HKDF alone, following doc/PROTOCOL.md | Agree |
 | Tampering, in memory | Method, path, query, host, scheme, content, digest, signed fields, signature bytes, signature parameters, coverage, algorithm, tag, time window, nonce, wrong key, unknown key, sealed content, sealing key, a second client re-signing sealed content, and the same for responses | Rejected with the documented reason |
 | Tampering, over a socket | The same main cases through `HttpClient` and `HttpServer` on the loopback interface, and through `fetch` in Chrome against a server on the Dart VM | Rejected |
-| Fuzzing | About 45,000 damaged inputs per run, fixed seeds: the three Structured Fields parsers, Base64, the signature fields, the signature base, the digest field, sealed requests and responses, whole requests and whole responses | No reaction other than the documented ones. Nothing accepted that differed in a signed part |
+| Fuzzing | About 44,000 damaged inputs per run, fixed seeds: the three Structured Fields parsers, Base64, the signature fields, the signature base, the digest field, sealed requests and responses, whole requests and whole responses | No reaction other than the documented ones. Nothing accepted that differed in a signed part |
 | Platforms | The Dart VM, JavaScript and WebAssembly in Chrome. The `dart:io` tests run on the VM only | All pass |
 | Dependencies | A test fails if `pubspec.yaml` lists a runtime dependency other than `cnsa`, or if `lib/` imports another package | Passes |
 | Algorithms | `dart run cnsa:audit lib example tool pubspec.yaml` | No algorithm outside CNSA 2.0 found |

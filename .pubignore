@@ -1,0 +1,7 @@
+# A .pubignore replaces .gitignore for publishing, so its entries are
+# repeated here.
+.dart_tool/
+pubspec.lock
+doc/api/
+coverage/
+.DS_Store

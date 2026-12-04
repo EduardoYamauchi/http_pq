@@ -1,0 +1,327 @@
+# http_pq
+
+Post-quantum protection for HTTP requests in Dart and Flutter, at the
+application layer, over ordinary HTTPS.
+
+**Pre-release.** This is version 0.1.0-dev.1. The wire format may change
+before 1.0, and a client and a server must run the same version. The
+package has not been audited. Read [Security](#security) before you rely on
+it.
+
+**It does not change TLS.** The connection stays the platform's HTTPS,
+with whatever key exchange the platform negotiates. This package signs and
+seals the request and the response *inside* that connection, so that they
+stay protected even if the TLS layer around them is read or broken later.
+
+- **Signed requests and responses.** ML-DSA-87 signatures as HTTP Message
+  Signatures (RFC 9421), over the method, the address, the header fields
+  and a SHA-512 digest of the content (RFC 9530).
+- **Sealed content.** Request and response content encrypted with HPKE
+  (RFC 9180): ML-KEM-1024, HKDF-SHA384, AES-256-GCM.
+- **Replay protection.** A time window and a nonce, with a store you can
+  replace.
+- **Pinned keys.** The application supplies every public key. No discovery
+  and no trust on first use.
+- **One dependency.** [`cnsa`](https://pub.dev/packages/cnsa) for the
+  cryptographic primitives. Pure Dart: the VM, Flutter, JavaScript and
+  WebAssembly.
+- **Built on standards.** The exact wire format, with the section of the
+  RFC behind each rule and every deviation, is in
+  [doc/PROTOCOL.md](doc/PROTOCOL.md).
+
+## Why at the application layer
+
+A post-quantum key exchange in TLS would be the simpler answer, but a Dart
+application cannot ask for one today. Measured on 2026-12-03 with Dart
+3.12: `HttpClient` negotiated plain X25519 with a server that offers the
+hybrid group X25519MLKEM768, and `dart:io` has no API to choose TLS groups.
+[dart-lang/sdk#63670](https://github.com/dart-lang/sdk/issues/63670) tracks
+it.
+
+Until that changes, traffic recorded today can be decrypted once the key
+exchange can be broken. `http_pq` protects the part that an application
+controls: the messages it exchanges with its own server.
+
+|  | Without http_pq | With http_pq |
+| --- | --- | --- |
+| Content of requests and responses | Protected by TLS only | Sealed with ML-KEM-1024, also inside TLS |
+| Method, address, header fields, status code | Protected by TLS only | Signed. Still readable inside TLS |
+| A changed or forged message | Detected by TLS only | Rejected by the ML-DSA-87 signature |
+| A repeated request | Accepted | Rejected |
+| Who sent the request | Whatever the application adds | The holder of a pinned client key |
+
+## Quick start
+
+```sh
+dart pub add http_pq
+```
+
+Each side generates its keys once, keeps the seeds secret and gives the
+public keys to the other side over a channel it trusts:
+
+```dart
+final signingKey = PqSigningKey.generate(); // client and server, one each
+final sealingKey = PqSealingKey.generate(); // server only
+// Store signingKey.seed and sealingKey.seed. Hand out the publicKey of each.
+```
+
+The client:
+
+```dart
+import 'dart:convert';
+import 'package:http_pq/http_pq.dart';
+
+Future<void> main() async {
+  final client = PqClient(
+    signingKey: PqSigningKey.fromSeed(clientSeed),
+    keyId: 'client-1',
+    serverPublicKey: serverSigningPublicKey,
+    serverSealingPublicKey: serverSealingPublicKey,
+  );
+  final response = await client.post(
+    Uri.parse('https://api.example/orders'),
+    utf8.encode('{"item":42}'),
+    headers: {'content-type': 'application/json'},
+  );
+  // Verified, opened, and known to answer this request.
+  print('${response.statusCode} ${utf8.decode(response.body)}');
+  client.close();
+}
+```
+
+The server, with `HttpServer` of `dart:io`:
+
+```dart
+import 'dart:io';
+import 'package:http_pq/http_pq.dart';
+import 'package:http_pq/io.dart';
+
+Future<void> main() async {
+  final server = PqServer(
+    signingKey: PqSigningKey.fromSeed(serverSigningSeed),
+    keyId: 'server-1',
+    clientKeys: {'client-1': clientPublicKey},
+    sealingKeys: {0: PqSealingKey.fromSeed(serverSealingSeed)},
+  );
+  final adapter = PqHttpAdapter(server, origin: 'https://api.example');
+  final httpServer = await HttpServer.bind(InternetAddress.anyIPv4, 8080);
+  await for (final request in httpServer) {
+    await adapter.handle(request, (accepted) {
+      // accepted.request is verified and opened. accepted.keyId says who.
+      return PqResponse(200, body: accepted.request.body);
+    });
+  }
+}
+```
+
+[example/](example/) has a client and a server that run as they are, and a
+single program that prints the messages as they travel.
+
+## Usage
+
+### What is protected
+
+With a sealing key, the content and the `content-type` field of every
+request are encrypted, and so is the content of the response. Everything
+else is signed and stays readable: the method, the whole address, every
+header field you pass, the status code. Do not put secrets into the path,
+the query or a header field.
+
+Without `serverSealingPublicKey` the client only signs. A server with
+`sealingKeys` rejects content that is not sealed, unless you pass
+`requireSealing: false`.
+
+Header fields that arrive without being signed are dropped.
+`accepted.request.headers` on the server and `response.headers` on the
+client contain only what the signature covers, so the application never
+acts on a field an intermediary added.
+
+### Another HTTP client
+
+`PqClient.protect` and `PqExchange.open` do the cryptography without the
+network, for use with `package:http`, `dio` or anything else:
+
+```dart
+final exchange = client.protect(
+  PqRequest('GET', Uri.parse('https://api.example/orders/9')),
+);
+final wire = exchange.request; // method, uri, headers, body: send as is
+final raw = await myHttpClient.send(wire);
+final response = exchange.open(
+  PqResponse(raw.statusCode, headers: raw.headers, body: raw.bodyBytes),
+);
+```
+
+Send the request unchanged, do not follow redirects, and pass the response
+as it arrived, with every header field and without decompression.
+Alternatively implement `PqTransport` and give it to `PqClient`.
+
+### Another server framework
+
+`PqServer.open` takes a `PqRequest` and returns the accepted request, and
+`PqAcceptedRequest.respond` returns the `PqResponse` to send. Build the
+`PqRequest` from the method, the absolute address the client used, all
+header fields and the content of the incoming request:
+
+```dart
+final accepted = await server.open(
+  PqRequest(method, Uri.parse('https://api.example$pathAndQuery'),
+      headers: headers, body: body),
+);
+final wire = accepted.respond(PqResponse(200, body: result));
+```
+
+Take the scheme and the host from configuration, not from the `Host` or a
+forwarding header field.
+
+### Browsers
+
+On the web the client uses `fetch`. For a request to another origin the
+server has to allow it with CORS: answer the preflight request, allow the
+request header fields `signature`, `signature-input`, `content-digest`,
+`http-pq-encapsulation` and your own, and expose the response header
+fields `signature`, `signature-input`, `content-digest` and your own.
+`test/hybrid/server.dart` shows a minimal version.
+
+A browser does not let a page set some header fields, `cookie` and `date`
+among them. The client refuses such a request with an `ArgumentError`,
+because the browser would drop the field after it was signed. Read
+[R-05](doc/SECURITY_REVIEW.md#r-05-browsers) on what pinned keys mean in a
+web page.
+
+### Replay protection
+
+A request is valid for 60 seconds by default (`validity` on the client) and
+is accepted once. The server rejects a signature that is valid for more
+than 5 minutes (`maxValidity`) and allows 60 seconds of clock difference
+(`clockSkew`).
+
+The nonces of accepted requests go to a `NonceStore`. The default,
+`MemoryNonceStore`, keeps them in the memory of one process. If your server
+runs as several processes, implement the interface on something they
+share:
+
+```dart
+final class SharedNonceStore implements NonceStore {
+  @override
+  Future<bool> remember(String keyId, String nonce, DateTime expires) =>
+      database.insertIfAbsent('$keyId/$nonce', expiresAt: expires);
+}
+```
+
+### Errors
+
+A message that is rejected throws `PqException`. Its `reason` is one of
+`PqFailure`: `missingSignature`, `malformedMessage`, `insufficientCoverage`,
+`unknownKey`, `invalidSignature`, `digestMismatch`, `outsideTimeWindow`,
+`replayed`, `sealingRequired`, `openFailed`, `transport`.
+
+Misuse of the API, such as a key of the wrong length or a header field the
+package writes itself, throws `ArgumentError`.
+
+When the server rejects a request, the client sees `missingSignature` with
+the status code in the message, because the rejection carries no
+signature. The reason is reported on the server, through `onRejected` of
+the adapter.
+
+### Sizes
+
+| | Bytes |
+| --- | --- |
+| ML-DSA-87 public key | 2592 |
+| ML-KEM-1024 public key | 1568 |
+| Seed of a signing key, of a sealing key | 32, 64 |
+| `Signature` header field | 6177 |
+| Added to sealed request content | 1593 plus the length of the media type |
+| Added to sealed response content | 50 plus the length of the media type |
+
+A request without content carries its 1593 bytes in a header field of about
+2.1 kB.
+
+## What is tested
+
+`dart test` runs 242 tests on the Dart VM, and 222 each compiled to
+JavaScript and to WebAssembly in Chrome. The 42 tests that need `dart:io`
+run on the VM only, and 22 tests of the `fetch` transport run in the
+browser only.
+
+- **RFC examples.** The signature bases of RFC 9421 (section 2.5,
+  section 2.4, appendix B.2.1 and B.2.3 to B.2.6) and the `Content-Digest`
+  examples of RFC 9530 and RFC 9421.
+- **The `ml-dsa-87` conformance vector** of
+  [c2sp.org/httpsig-pq](https://c2sp.org/httpsig-pq@v1.0.1): public key,
+  signature base, deterministic signature, verification.
+- **Structured Fields.** The community suite that RFC 9651 names: 1607
+  parsing and 555 serialization records.
+- **HPKE.** The ML-KEM-1024, HKDF-SHA384, AES-256-GCM vector of
+  draft-ietf-hpke-pq-04.
+- **HMAC and HKDF with SHA-384.** RFC 4231 and Project Wycheproof (174 and
+  83 cases). No NIST vectors were used for these two.
+- **Round trips** in memory, over a real socket between `HttpClient` and
+  `HttpServer`, and from Chrome with `fetch` to a server on the Dart VM.
+- **Tampering.** A changed method, path, query, host, content, digest,
+  header field, signature or signature parameter, an expired request, a
+  request from the future, a replayed nonce, a wrong or unknown key,
+  missing coverage, content that is not sealed, sealed content signed by
+  another client, and the same for responses, including a response to
+  another request.
+- **Fuzzing.** About 44,000 damaged inputs per run with fixed seeds,
+  against every function that reads data from the network.
+- **Coverage.** 99.9% of the lines of `lib/` that load on the Dart VM. CI
+  fails below 99%. The `fetch` transport cannot be measured there and is
+  exercised by the browser tests.
+
+The numbers are from a run with Dart 3.12.
+
+## What is not covered
+
+- **TLS.** The handshake, certificates and the transport are the
+  platform's.
+- **Metadata.** The address, the header fields and the status code are
+  signed, not encrypted. Lengths and timing are visible.
+- **Forward secrecy.** Whoever obtains the server's sealing seed can open
+  recorded content sealed for it. Rotate sealing keys.
+- **Key management.** Generating, storing, distributing, rotating and
+  revoking keys is the application's job.
+- **Interoperability.** Nobody else implements this wire format. Its media
+  types, one header field and its labels are provisional and not
+  registered.
+- **Streaming.** Messages are held in memory as a whole.
+- **Review.** No independent audit, no certification, no FIPS validation.
+- **Not tested:** Flutter on devices, HTTP/2, proxies and CDNs, browsers
+  other than Chrome.
+
+The full list, with reasons, is the
+[risk register](doc/SECURITY_REVIEW.md).
+
+## Security
+
+This package has not been independently audited, and the way it combines
+its building blocks has not been reviewed by a cryptographer. The
+primitives come from [`cnsa`](https://pub.dev/packages/cnsa), which has
+not been audited either. Dart gives no constant-time guarantee and cannot
+erase key material from memory.
+
+[doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
+16 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
+
+## References
+
+- RFC 9421, HTTP Message Signatures
+- [Post-Quantum Algorithms for HTTP Message Signatures](https://c2sp.org/httpsig-pq@v1.0.1), C2SP
+- RFC 9530, Digest Fields
+- RFC 9651, Structured Field Values for HTTP
+- RFC 9180, Hybrid Public Key Encryption
+- draft-connolly-cfrg-hpke-mlkem-04, ML-KEM for HPKE
+- RFC 9458, Oblivious HTTP (the layout of sealed messages)
+- RFC 5869, HKDF, and RFC 2104, HMAC
+- FIPS 203 (ML-KEM), FIPS 204 (ML-DSA)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). A review of the design by someone
+who knows the field is the most useful contribution.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

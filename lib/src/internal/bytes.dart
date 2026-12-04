@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 final Random _secureRandom = Random.secure();
 
-/// Returns [length] bytes from the platform's secure random number
-/// generator.
+/// Returns [length] bytes from the platform's cryptographic random
+/// number generator.
 Uint8List secureRandomBytes(int length) {
   final bytes = Uint8List(length);
   for (var i = 0; i < length; i++) {
