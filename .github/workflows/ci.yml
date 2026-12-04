@@ -40,6 +40,10 @@ jobs:
       - run: dart analyze --fatal-infos
       - name: Audit the package for algorithms outside CNSA 2.0
         run: dart run cnsa:audit lib example tool pubspec.yaml
+      # Fails when the public API and doc/public_api.txt disagree, so a
+      # change to the API cannot slip in unnoticed.
+      - name: Public API snapshot
+        run: dart run tool/api_snapshot.dart --check
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
       # pub.dev scores formatting with the latest stable SDK, which can

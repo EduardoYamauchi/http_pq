@@ -1,0 +1,121 @@
+# Public API of package http_pq, one section for each of its libraries.
+#
+# Written by `dart run tool/api_snapshot.dart --write`. Do not edit by hand.
+# CI compares this file with the source. A difference means the public API
+# changed: check that the change is intended, then update this file in the
+# same commit. Removing or changing a line is a breaking change.
+
+## package:http_pq/http_pq.dart
+
+final class MemoryNonceStore implements NonceStore
+  MemoryNonceStore({this.capacity = 100000, DateTime Function()? clock})
+  final int capacity
+  int get length
+  bool remember(String keyId, String nonce, DateTime expires)
+
+abstract interface class NonceStore
+  FutureOr<bool> remember(String keyId, String nonce, DateTime expires)
+
+final class PqAcceptedRequest
+  final String keyId
+  final PqRequest request
+  PqResponse respond(PqResponse response)
+  bool get sealed
+
+final class PqClient
+  PqClient({required PqSigningKey signingKey, required String keyId, required Uint8List serverPublicKey, Uint8List? serverSealingPublicKey, int sealingKeyId = 0, Duration validity = const Duration(seconds: 60), Duration clockSkew = const Duration(seconds: 60), PqTransport? transport, DateTime Function()? clock})
+  void close()
+  Future<PqResponse> get(Uri uri, {Map<String, String>? headers})
+  Future<PqResponse> post(Uri uri, Uint8List body, {Map<String, String>? headers})
+  PqExchange protect(PqRequest request)
+  bool get seals
+  Future<PqResponse> send(PqRequest request)
+
+final class PqException implements Exception
+  const PqException(this.reason, this.message, {this.cause})
+  final Object? cause
+  final String message
+  final PqFailure reason
+  String toString()
+
+final class PqExchange
+  PqResponse open(PqResponse wire)
+  final PqRequest request
+
+enum PqFailure
+  digestMismatch
+  insufficientCoverage
+  invalidSignature
+  malformedMessage
+  missingSignature
+  openFailed
+  outsideTimeWindow
+  replayed
+  sealingRequired
+  transport
+  unknownKey
+
+final class PqRequest
+  PqRequest(this.method, this.uri, {Map<String, String>? headers, Uint8List? body})
+  final Uint8List body
+  final Map<String, String> headers
+  final String method
+  final Uri uri
+
+final class PqResponse
+  PqResponse(this.statusCode, {Map<String, String>? headers, Uint8List? body})
+  final Uint8List body
+  final Map<String, String> headers
+  final int statusCode
+
+final class PqSealingKey
+  factory PqSealingKey.fromSeed(Uint8List seed)
+  factory PqSealingKey.generate()
+  Uint8List get publicKey
+  static const int publicKeyLength = MlKem1024.encapsulationKeyLength
+  Uint8List get seed
+  static const int seedLength = MlKem1024.seedLength
+
+final class PqServer
+  PqServer({required PqSigningKey signingKey, required String keyId, required Map<String, Uint8List> clientKeys, Map<int, PqSealingKey> sealingKeys = const {}, bool? requireSealing, NonceStore? nonceStore, Duration maxValidity = const Duration(minutes: 5), Duration clockSkew = const Duration(seconds: 60), Duration responseValidity = const Duration(seconds: 60), DateTime Function()? clock})
+  Future<PqAcceptedRequest> open(PqRequest wire)
+  final bool requireSealing
+
+final class PqSigningKey
+  factory PqSigningKey.fromSeed(Uint8List seed)
+  factory PqSigningKey.generate()
+  Uint8List get publicKey
+  static const int publicKeyLength = MlDsa87.publicKeyLength
+  Uint8List get seed
+  static const int seedLength = MlDsa87.seedLength
+
+abstract interface class PqTransport
+  factory PqTransport()
+  void close()
+  Future<PqResponse> send(PqRequest request)
+
+## package:http_pq/io.dart
+
+final class PqHttpAdapter
+  PqHttpAdapter(this.server, {required String origin, this.maxContentLength = 1024 * 1024, this.onRejected, this.onError})
+  Future<void> handle(HttpRequest request, FutureOr<PqResponse> Function(PqAcceptedRequest accepted) handler)
+  final int maxContentLength
+  final void Function(Object error, StackTrace stackTrace)? onError
+  final void Function(PqException rejection)? onRejected
+  Future<PqAcceptedRequest> read(HttpRequest request)
+  final PqServer server
+  Future<void> write(HttpResponse target, PqResponse wire)
+
+final class PqIoTransport implements PqTransport
+  PqIoTransport({HttpClient? client, this.maxResponseLength = 16 * 1024 * 1024})
+  void close()
+  final int maxResponseLength
+  Future<PqResponse> send(PqRequest request)
+
+## package:http_pq/web.dart
+
+final class PqFetchTransport implements PqTransport
+  PqFetchTransport({this.maxResponseLength = 16 * 1024 * 1024})
+  void close()
+  final int maxResponseLength
+  Future<PqResponse> send(PqRequest request)

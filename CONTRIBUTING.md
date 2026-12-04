@@ -27,6 +27,7 @@ dart test -p chrome -c dart2wasm
 dart test --coverage-path=coverage/lcov.info
 dart run tool/check_coverage.dart coverage/lcov.info 99
 dart run cnsa:audit lib example tool pubspec.yaml
+dart run tool/api_snapshot.dart --check
 ```
 
 CI checks formatting with Dart 3.14.2, because the formatter's output
@@ -49,6 +50,10 @@ A change to `lib/` also needs:
 - Arithmetic that is correct on the web, where integers are doubles.
 - Readers of network data that return a "no" value or throw `PqException`,
   and nothing else, for every input.
+- When the public API changes, an updated snapshot:
+  `dart run tool/api_snapshot.dart --write`. Review the difference in
+  `doc/public_api.txt`. A removed or changed line breaks the code of
+  someone who uses the package and needs a reason.
 - An entry in [CHANGELOG.md](CHANGELOG.md), and a line in the
   [risk register](doc/SECURITY_REVIEW.md) if the change affects a risk.
 

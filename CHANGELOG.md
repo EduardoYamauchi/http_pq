@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `doc/public_api.txt` lists the public API of `http_pq.dart`, `io.dart`
+  and `web.dart` with full signatures. `tool/api_snapshot.dart` writes it,
+  and a test and a CI step fail when the source and the snapshot disagree.
+  The API of a pre-release may still change. The snapshot makes each
+  change a visible edit.
 - The code that handles seeds, shared secrets and derived keys was read
   for a branch, a table index, a division or a multiplication of a 0 or 1
   bit that depends on a secret. Nothing was found and no code changed.

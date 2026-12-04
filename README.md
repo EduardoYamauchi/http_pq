@@ -239,8 +239,8 @@ A request without content carries its 1593 bytes in a header field of about
 
 ## What is tested
 
-`dart test` runs 245 tests on the Dart VM, and 222 each compiled to
-JavaScript and to WebAssembly in Chrome. The 45 tests that need `dart:io`
+`dart test` runs 257 tests on the Dart VM, and 222 each compiled to
+JavaScript and to WebAssembly in Chrome. The 57 tests that need `dart:io`
 run on the VM only, and 22 tests of the `fetch` transport run in the
 browser only.
 
@@ -266,6 +266,10 @@ browser only.
   another request.
 - **Fuzzing.** About 44,000 damaged inputs per run with fixed seeds,
   against every function that reads data from the network.
+- **API snapshot.** [`doc/public_api.txt`](doc/public_api.txt) lists the
+  public API of the three libraries with full signatures. A test and a CI
+  step fail when the source and the snapshot disagree, so the API cannot
+  change by accident.
 - **Coverage.** 99.9% of the lines of `lib/` that load on the Dart VM. CI
   fails below 99%. The `fetch` transport cannot be measured there and is
   exercised by the browser tests.
