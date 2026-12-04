@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Requires cnsa 1.1.0 or later. Every test passes with it on the Dart VM,
+  in JavaScript and in WebAssembly.
+
 ## 0.1.0-dev.1
 
 First pre-release. The wire format, identified by `http_pq/0.1`, may change
