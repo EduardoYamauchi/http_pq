@@ -340,14 +340,16 @@ final class _Parser {
     }
     if (dot < 0) {
       final value = int.parse(input.substring(start, position));
-      return SfInteger(negative ? -value : value);
+      // Zero has no sign. On the web, where integers are doubles, "-0"
+      // would otherwise become a negative zero.
+      return SfInteger(negative && value != 0 ? -value : value);
     }
     final fraction = input.substring(dot + 1, position);
     if (fraction.isEmpty || fraction.length > 3) throw const _Failure();
     final thousandths =
         int.parse(input.substring(start, dot)) * 1000 +
         int.parse(fraction.padRight(3, '0'));
-    return SfDecimal(negative ? -thousandths : thousandths);
+    return SfDecimal(negative && thousandths != 0 ? -thousandths : thousandths);
   }
 
   /// RFC 9651, section 4.2.5.
@@ -574,7 +576,8 @@ String _serializeInteger(int value) {
   if (value < -_maxMagnitude || value > _maxMagnitude) {
     throw SfSerializationError('Integer out of range');
   }
-  return value.toString();
+  // A negative zero, which exists on the web, is written as zero.
+  return value == 0 ? '0' : value.toString();
 }
 
 /// RFC 9651, section 4.1.5. The rounding of steps 1 and 2 happened when the

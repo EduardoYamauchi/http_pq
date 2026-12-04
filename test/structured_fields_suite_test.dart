@@ -13,6 +13,10 @@ import 'package:test/test.dart';
 
 import 'vectors/structured_field_tests.dart';
 
+/// Whether the platform represents integers as doubles, as JavaScript
+/// does.
+const bool _integersAreDoubles = identical(0, 0.0);
+
 const _base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 /// Base32 of RFC 4648, section 6, which the suite uses for byte sequences.
@@ -264,12 +268,16 @@ void main() {
               : (canonical.isEmpty ? '' : canonical.single! as String);
           expect(serialized, expectedText, reason: name);
 
-          // Parsing the canonical form gives the same value again.
-          expect(
-            _serializeFromJson(type, expected),
-            expectedText,
-            reason: name,
-          );
+          // The value the suite expects serializes to the canonical form.
+          // Where integers are doubles, JSON does not say whether 1.0 is
+          // an Integer or a Decimal, so this check needs real integers.
+          if (!_integersAreDoubles) {
+            expect(
+              _serializeFromJson(type, expected),
+              expectedText,
+              reason: name,
+            );
+          }
         }
       });
     }

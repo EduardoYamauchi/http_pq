@@ -38,8 +38,8 @@ enum PqFailure {
   /// The sealed content does not decrypt.
   openFailed,
 
-  /// The HTTP exchange itself failed: no connection, a redirect, a
-  /// response that is too large.
+  /// The HTTP exchange itself failed: no connection, or content that is
+  /// longer than the configured limit.
   transport,
 }
 
