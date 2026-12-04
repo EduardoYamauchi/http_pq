@@ -5,7 +5,7 @@ independent audit. Its purpose is to say plainly what was checked, what is
 known to be weak and what is left to the application, so that a reviewer
 can start from the real picture.
 
-Last updated: 2026-12-03, for version 0.1.0-dev.1, a pre-release.
+Last updated: 2026-12-04, for version 0.1.0-dev.2, a pre-release.
 
 ## What the package is for
 

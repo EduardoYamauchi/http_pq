@@ -9,7 +9,7 @@ application layer, over ordinary HTTPS.
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/EduardoYamauchi/http_pq/badge)](https://securityscorecards.dev/viewer/?uri=github.com/EduardoYamauchi/http_pq)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
-**Pre-release.** This is version 0.1.0-dev.1. The wire format may change
+**Pre-release.** This is version 0.1.0-dev.2. The wire format may change
 before 1.0, and a client and a server must run the same version. Read
 [Security](#security) before you rely on it.
 

@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-dev.2
+
+Second pre-release. The wire format `http_pq/0.1` and the public API of
+0.1.0-dev.1 are unchanged: the code under `lib/` differs in comments
+only. The package now requires cnsa 1.1.0.
 
 - `doc/PROTOCOL.md` lists what has to happen before the wire format is
   frozen for 1.0: eleven entries, four of which depend on people outside
