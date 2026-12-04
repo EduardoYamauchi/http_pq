@@ -37,7 +37,9 @@ void main() {
 
   setUpAll(() async {
     final channel = spawnHybridUri('hybrid/server.dart');
-    final port = await channel.stream.first;
+    // The port crosses a JavaScript message channel, where it can arrive
+    // as a double.
+    final port = (await channel.stream.first as num).toInt();
     origin = 'http://127.0.0.1:$port';
   });
 
