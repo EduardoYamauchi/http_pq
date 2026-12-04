@@ -1171,7 +1171,7 @@ void main() {
 
       expect(make().seals, isFalse);
       expect(() => make(keyId: ''), throwsArgumentError);
-      expect(() => make(keyId: 'clé'), throwsArgumentError);
+      expect(() => make(keyId: 'cl\u00e9'), throwsArgumentError);
       expect(() => make(keyId: 'a\tb'), throwsArgumentError);
       expect(() => make(keyId: 'a\nb'), throwsArgumentError);
       expect(
@@ -1227,7 +1227,7 @@ void main() {
         );
       }
       expect(
-        () => protect('GET', 'https://a.example/', {'x-a': 'café'}),
+        () => protect('GET', 'https://a.example/', {'x-a': 'caf\u00e9'}),
         throwsArgumentError,
       );
       expect(

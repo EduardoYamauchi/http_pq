@@ -92,3 +92,16 @@ Uint8List signWithKey(PqSigningKey key, Uint8List message) =>
 ///
 /// Not exported from the package.
 Uint8List decapsulationKeyOf(PqSealingKey key) => key._keyPair.decapsulationKey;
+
+/// Whether [publicKey] passes the input check that FIPS 203 requires of an
+/// encapsulation key before it is used.
+///
+/// Not exported from the package.
+bool isValidSealingPublicKey(Uint8List publicKey) {
+  try {
+    MlKem1024.encapsulate(publicKey);
+    return true;
+  } on InvalidKeyException {
+    return false;
+  }
+}

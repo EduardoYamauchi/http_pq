@@ -56,7 +56,7 @@ void main() {
       'aGVsbG8.',
       '_-Ah',
       'aGVsbG!8',
-      'éA==',
+      '\u00e9A==',
       'A\nA==',
     ]) {
       expect(base64DecodeLenient(text), isNull, reason: text);

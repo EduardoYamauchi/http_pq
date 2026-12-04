@@ -62,8 +62,9 @@ final class PqClient {
   /// of `dart:io` where that exists and `fetch` in a browser. [clock]
   /// replaces the system clock in tests.
   ///
-  /// Throws [ArgumentError] if a key has the wrong length or an argument is
-  /// out of range.
+  /// Throws [ArgumentError] if a key has the wrong length, if the sealing
+  /// key fails the check that FIPS 203 requires of an encapsulation key, or
+  /// if an argument is out of range.
   PqClient({
     required PqSigningKey signingKey,
     required String keyId,
@@ -93,13 +94,21 @@ final class PqClient {
         'Must be ${PqSigningKey.publicKeyLength} bytes long',
       );
     }
-    if (serverSealingPublicKey != null &&
-        serverSealingPublicKey.length != PqSealingKey.publicKeyLength) {
-      throw ArgumentError.value(
-        serverSealingPublicKey.length,
-        'serverSealingPublicKey',
-        'Must be ${PqSealingKey.publicKeyLength} bytes long',
-      );
+    if (serverSealingPublicKey != null) {
+      if (serverSealingPublicKey.length != PqSealingKey.publicKeyLength) {
+        throw ArgumentError.value(
+          serverSealingPublicKey.length,
+          'serverSealingPublicKey',
+          'Must be ${PqSealingKey.publicKeyLength} bytes long',
+        );
+      }
+      if (!isValidSealingPublicKey(serverSealingPublicKey)) {
+        throw ArgumentError.value(
+          serverSealingPublicKey,
+          'serverSealingPublicKey',
+          'Not a valid ML-KEM-1024 public key',
+        );
+      }
     }
     if (sealingKeyId < 0 || sealingKeyId > 255) {
       throw ArgumentError.value(
@@ -150,8 +159,6 @@ final class PqClient {
   /// header fields this package writes itself (`signature`,
   /// `signature-input`, `content-digest`, `content-length`,
   /// `http-pq-encapsulation`, `host`, `connection`, `transfer-encoding`).
-  /// Throws the `InvalidKeyException` of package cnsa if the sealing key of
-  /// the server is not a valid ML-KEM-1024 key.
   PqExchange protect(PqRequest request) {
     checkOutgoingRequest(request);
     final headers = Map.of(request.headers);
