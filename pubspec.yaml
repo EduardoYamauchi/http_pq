@@ -2,7 +2,7 @@ name: http_pq
 description: >-
   Post-quantum protection for HTTP requests at the application layer:
   ML-DSA-87 message signatures (RFC 9421) and ML-KEM-1024 HPKE sealing of
-  request and response bodies, over ordinary HTTPS.
+  content, over ordinary HTTPS.
 version: 0.1.0-dev.1
 repository: https://github.com/EduardoYamauchi/http_pq
 issue_tracker: https://github.com/EduardoYamauchi/http_pq/issues
