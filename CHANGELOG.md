@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `tool/timing_check.dart`, a statistical timing check of the code that
+  handles secrets: HMAC, HKDF, the HPKE key schedule, the keys of a sealed
+  response and the comparison of byte strings. Five runs on one machine
+  found no difference. CI runs it as an informational job that logs the
+  processor and reports a flagged case as a warning.
 - The OpenSSF Scorecard checks run on the repository every week and on
   every push to `main`, and the README shows the result. The risk register
   gained R-17, the release pipeline, which the publishing workflow and the

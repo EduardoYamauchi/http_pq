@@ -74,6 +74,32 @@ jobs:
           name: lcov
           path: coverage/lcov.info
 
+  timing:
+    name: Timing check (informational)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+      - run: dart pub get
+      - run: dart compile exe tool/timing_check.dart -o timing_check
+      # So the log says which processor produced the numbers.
+      - run: lscpu | grep -E 'Model name|^CPU\(s\)'
+      # The tool exits with 1 when a secret-dependent case is flagged. A
+      # shared runner is noisy, so that is reported as a warning: a prompt to
+      # measure on a quiet machine, not a verdict. Any other failure of the
+      # tool fails the job.
+      - name: Run the timing check
+        run: |
+          status=0
+          ./timing_check || status=$?
+          if [ "$status" -eq 1 ]; then
+            echo "::warning title=Timing check::A case was flagged on this shared runner. Measure it on a quiet machine before trusting or dismissing it."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+
   test:
     name: Test (Dart ${{ matrix.sdk }})
     runs-on: ubuntu-latest

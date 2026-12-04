@@ -307,6 +307,11 @@ The full list, with reasons, is the
 
 The primitives come from [`cnsa`](https://pub.dev/packages/cnsa). Dart
 gives no constant-time guarantee and cannot erase key material from memory.
+[`tool/timing_check.dart`](tool/timing_check.dart) measures the code this
+package adds around its secrets (HMAC, HKDF, the HPKE key schedule, the
+keys of a sealed response) with a statistical test. Five runs on one
+machine found no difference, which is not a proof. CI runs it as an
+informational job.
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).

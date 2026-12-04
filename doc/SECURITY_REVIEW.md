@@ -47,6 +47,7 @@ communication.
 | Tampering, in memory | Method, path, query, host, scheme, content, digest, signed fields, signature bytes, signature parameters, coverage, algorithm, tag, time window, nonce, wrong key, unknown key, sealed content, sealing key, a second client re-signing sealed content, and the same for responses | Rejected with the documented reason |
 | Tampering, over a socket | The same main cases through `HttpClient` and `HttpServer` on the loopback interface, and through `fetch` in Chrome against a server on the Dart VM | Rejected |
 | Fuzzing | About 44,000 damaged inputs per run, fixed seeds: the three Structured Fields parsers, Base64, the signature fields, the signature base, the digest field, sealed requests and responses, whole requests and whole responses | No reaction other than the documented ones. Nothing accepted that differed in a signed part |
+| Timing | A statistical test in the style of dudect on five secret-dependent operations of this package, five runs, ahead-of-time build, Apple M2 Max | None flagged. See [R-09](#r-09-timing-and-memory) |
 | Platforms | The Dart VM, JavaScript and WebAssembly in Chrome. The `dart:io` tests run on the VM only | All pass |
 | Dependencies | A test fails if `pubspec.yaml` lists a runtime dependency other than `cnsa`, or if `lib/` imports another package | Passes |
 | Algorithms | `dart run cnsa:audit lib example tool pubspec.yaml` | No algorithm outside CNSA 2.0 found |
@@ -71,7 +72,7 @@ materializes in a typical use.
 | R-06 | Provisional identifiers and an unstable wire format | Medium | Open until 1.0 |
 | R-07 | Replay protection depends on the nonce store and on clocks | Medium | Documented |
 | R-08 | Rejections are sent without a signature | Low | Documented |
-| R-09 | No constant-time guarantee, key material stays in memory | Medium | Inherited from the runtime |
+| R-09 | No constant-time guarantee, key material stays in memory | Medium | Inherited from the runtime, measured on one machine |
 | R-10 | Intermediaries that change messages break verification | Medium | Documented |
 | R-11 | Large header fields | Low | Documented, not tested against proxies |
 | R-12 | Cost of rejecting unauthenticated requests | Low | Partly mitigated |
@@ -189,7 +190,43 @@ https://github.com/EduardoYamauchi/cnsa/blob/main/doc/SECURITY_REVIEW.md
 
 The code added here handles secrets in HMAC, HKDF and the HPKE key
 schedule, where the running time depends on lengths only as far as the
-runtime allows. No timing measurement was made for this package.
+runtime allows.
+
+`tool/timing_check.dart` measures that code with a statistical test in
+the style of dudect (Reparaz, Balasch and Verbauwhede, 2016). Each case
+times one operation on two classes of input that differ only in secret
+data, and Welch's t-test compares the means. A case is flagged at |t| of
+4.5 or more. Five runs on 2026-12-04, ahead-of-time build, Dart 3.12.0,
+Apple M2 Max, with the machine in use:
+
+| Case | Classes | Largest \|t\| of five runs | Verdict |
+| --- | --- | --- | --- |
+| HMAC-SHA-384 with a secret key | one fixed key against random keys | 2.09 | No difference found |
+| HKDF-Extract with secret input and HKDF-Expand of the result | one fixed input against random inputs | 2.06 | No difference found |
+| HPKE key schedule from a shared secret | one fixed shared secret against random ones | 2.77 | No difference found |
+| Opening a sealed response | one fixed pair of response keys against random pairs | 2.30 | No difference found |
+| Constant-time comparison | first byte differs against last byte differs | 2.85 | No difference found |
+| Control: comparison with early exit | first byte differs against last byte differs | 41639.49 | Flagged, as it must be |
+
+What this does not show:
+
+- Passing does not prove constant time. It says that this number of
+  samples on this machine could not tell the classes apart.
+- It is one processor and one compiler, on a machine that was doing other
+  work. CI runs the check on a shared Linux runner as an informational
+  job. Nothing was measured under the JIT, in a browser or on a phone.
+- ML-KEM, ML-DSA, AES-256-GCM and the hash functions are measured by the
+  check of package `cnsa`, not here. Signing and sealing a whole request
+  have no case.
+- The HKDF case and the HPKE case gave a positive t in all five runs,
+  from 1.07 to 2.77, which means the fixed secret took slightly longer.
+  Five values of one sign suggest a small systematic difference, below
+  what one run can flag. Its cause is not identified. It may come from
+  the code, from the test or from the processor.
+- A first version of three cases timed a single operation of a few
+  microseconds, close to what the clock resolves, and was flagged in some
+  runs. The cases now repeat the operation inside one measurement. The
+  numbers above are from that version.
 
 On 2026-12-04 the code that sees a seed, a shared secret or a key derived
 from one was read for four things: a branch, a table index, a division or

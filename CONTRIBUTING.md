@@ -48,6 +48,15 @@ A change to `lib/` also needs:
   change to the wire format also changes the version in the `tag`
   parameter and in the HPKE labels.
 - Arithmetic that is correct on the web, where integers are doubles.
+- No branch, array index, division or early exit that depends on a key or
+  a shared secret. If the change touches code that handles secrets, run
+  the timing check on a quiet machine and include its output:
+
+  ```sh
+  dart compile exe tool/timing_check.dart -o /tmp/timing_check
+  /tmp/timing_check
+  ```
+
 - Readers of network data that return a "no" value or throw `PqException`,
   and nothing else, for every input.
 - When the public API changes, an updated snapshot:
