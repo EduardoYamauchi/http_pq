@@ -74,6 +74,11 @@ every number once. A change to a number in the README that a chart also
 shows goes into that file too, and the PNG is rendered again as its header
 describes. The numbers come from `tool/benchmark.dart`.
 
+`tool/http2_check` is a package of its own, because it depends on
+`package:http2` and this package keeps one runtime dependency and two
+development dependencies. Run `dart pub get` and `dart test` in that
+folder.
+
 Everything in the repository is written in English.
 
 ## How releases happen

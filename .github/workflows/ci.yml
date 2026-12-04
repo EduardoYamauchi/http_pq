@@ -120,3 +120,16 @@ jobs:
         run: dart test -p chrome
       - name: Test compiled to WebAssembly
         run: dart test -p chrome -c dart2wasm
+      # The exchange over HTTP/2, in a package of its own because it needs
+      # package:http2.
+      - name: Resolve the HTTP/2 check
+        run: dart pub get
+        working-directory: tool/http2_check
+      - name: Analyze the HTTP/2 check
+        run: dart analyze --fatal-infos
+        working-directory: tool/http2_check
+      - name: Log the curl version
+        run: curl --version | head -n 1
+      - name: Test over HTTP/2
+        run: dart test
+        working-directory: tool/http2_check

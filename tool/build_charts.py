@@ -274,7 +274,7 @@ CHECKED = [
     "RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector",
     "HPKE vector of draft-ietf-hpke-pq-04 for ML-KEM-1024",
     "HMAC and HKDF with SHA-384: RFC 4231 and 257 Wycheproof cases",
-    "Round trips over a real socket, and from Chrome with fetch",
+    "Round trips over a socket, over HTTP/2 and from Chrome with fetch",
     "Tampering and replay rejected, in memory and over a socket",
     "Timing measured on five secret-dependent operations",
     "Public API pinned by a snapshot, releases published from CI",
@@ -284,7 +284,7 @@ NOT_YET = [
     "Independent review of the composition",
     "A registered wire format, frozen for 1.0",
     "A second implementation of the format",
-    "HTTP/2, proxies and CDNs, other browsers",
+    "HTTP/3, deployed proxies and CDNs, other browsers",
     "Flutter on devices",
     "Forward secrecy for sealed content",
 ]

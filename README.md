@@ -327,6 +327,14 @@ browser only.
   sends the content in chunks. Sealed requests with and without content
   and content of 256 kB pass. A proxy that rewrites the path is rejected,
   as it must be.
+- **HTTP/2.** `tool/http2_check` is a small package of its own that
+  carries the same messages over HTTP/2 with `package:http2`, on a plain
+  socket with prior knowledge. Six tests: a sealed POST with its 6.2 kB
+  signature field, a sealed GET with its 2.1 kB field, content of 256 kB,
+  eight exchanges at once on one connection, a path changed after
+  signing, and `curl` as a second HTTP/2 client that gets the rejection
+  of a request without a signature. HTTP/2 inside TLS, HTTP/3 and the HTTP/2 servers
+  people deploy were not run.
 - **Tampering.** A changed method, path, query, host, content, digest,
   header field, signature or signature parameter, an expired request, a
   request from the future, a replayed nonce, a wrong or unknown key,
@@ -360,7 +368,7 @@ The numbers are from a run with Dart 3.12.
   registered.
 - **Streaming.** Messages are held in memory as a whole.
 - **Certification.** No certification and no FIPS validation.
-- **Not tested:** Flutter on devices, HTTP/2, the proxies, load balancers
+- **Not tested:** Flutter on devices, HTTP/3, the proxies, load balancers
   and CDNs people deploy, browsers other than Chrome.
 
 The full list, with reasons, is the
@@ -376,7 +384,7 @@ keys of a sealed response) with a statistical test. Five runs on one
 machine found no difference, which is not a proof. CI runs it as an
 informational job.
 
-![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot. Not yet: independent review of the composition, a registered wire format, a second implementation, HTTP/2, proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
+![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot. Not yet: independent review of the composition, a registered wire format, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).

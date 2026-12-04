@@ -78,7 +78,7 @@ materializes in a typical use.
 | R-12 | Cost of rejecting unauthenticated requests | Low | Partly mitigated |
 | R-13 | Content length and timing are visible | Low | Documented |
 | R-14 | Depends on drafts and on one upstream package | Medium | Open |
-| R-15 | Not tested on phones, with HTTP/2, behind proxies or with other HTTP clients | Medium | Open |
+| R-15 | Not tested on phones, with HTTP/3, with the proxies people deploy or in other browsers | Medium | Open |
 | R-16 | Single maintainer | Medium | Open |
 | R-17 | Compromise of the release pipeline | High | Mitigated for releases after 0.1.0-dev.1 |
 
@@ -315,8 +315,22 @@ the same maintainer, which has not been independently audited either.
 
 - Flutter on phones or desktops. The code is pure Dart and the tests run
   on the VM and in Chrome, but no device was used.
-- HTTP/2 and HTTP/3. `HttpClient` and `HttpServer` of `dart:io` speak
-  HTTP/1.1.
+- HTTP/3, HTTP/2 inside TLS and the HTTP/2 servers people deploy.
+  `HttpClient` and `HttpServer` of `dart:io` speak HTTP/1.1, so the tests
+  of the package never see HTTP/2. `tool/http2_check`, a package of its
+  own, carries the same messages over HTTP/2 with `package:http2` on a
+  plain socket: sealed requests with and without content, the 6.2 kB
+  signature field, content of 256 kB, eight exchanges at once on one
+  connection and a path changed after signing. `curl` reaches the same
+  server as a second HTTP/2 client and gets the rejection of a request
+  without a signature. Both ends of the protected exchange are
+  `package:http2`, so this shows that the fields and the content survive
+  HPACK and flow control in that one implementation. One observation from
+  writing it: with `package:http2` 2.3.1, a response larger than the flow
+  control window of 65,535 bytes never arrived when one call sent the
+  content together with the end of the stream. Sending the content and
+  then closing the stream worked. The cause was not looked for, and it is
+  outside this package.
 - Any proxy, load balancer or CDN that people deploy. `test/proxy_test.dart`
   runs the exchange through a reverse proxy and a forward proxy written
   for the tests with `dart:io`. They open a new connection, rewrite `Host`,

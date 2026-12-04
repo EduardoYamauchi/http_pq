@@ -8,3 +8,6 @@ coverage/
 
 # The charts of the README. It loads them from GitHub.
 doc/images/
+
+# The HTTP/2 check is a package of its own, used in CI only.
+tool/http2_check/

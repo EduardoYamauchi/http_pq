@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `tool/http2_check`, a package of its own that is not published, runs
+  the exchange over HTTP/2 with `package:http2`, and CI runs it on both
+  SDKs. HTTP/2 inside TLS and HTTP/3 were not run.
 - Tests that run the exchange through a reverse proxy and a forward proxy
   written with `dart:io`, in `test/proxy_test.dart`. Products that people
   deploy were not run.
