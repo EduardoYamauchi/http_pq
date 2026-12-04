@@ -301,8 +301,8 @@ dart compile exe tool/benchmark.dart -o /tmp/http_pq_benchmark
 
 ## What is tested
 
-`dart test` runs 257 tests on the Dart VM, and 222 each compiled to
-JavaScript and to WebAssembly in Chrome. The 57 tests that need `dart:io`
+`dart test` runs 262 tests on the Dart VM, and 222 each compiled to
+JavaScript and to WebAssembly in Chrome. The 62 tests that need `dart:io`
 run on the VM only, and 22 tests of the `fetch` transport run in the
 browser only.
 
@@ -320,6 +320,13 @@ browser only.
   83 cases). No NIST vectors were used for these two.
 - **Round trips** in memory, over a real socket between `HttpClient` and
   `HttpServer`, and from Chrome with `fetch` to a server on the Dart VM.
+- **Intermediaries.** A reverse proxy in front of the server and a
+  forward proxy on the client side, both written for the tests with
+  `dart:io`. The proxy opens a new connection, rewrites `Host`, changes
+  the case and the order of the field names, adds its own fields and
+  sends the content in chunks. Sealed requests with and without content
+  and content of 256 kB pass. A proxy that rewrites the path is rejected,
+  as it must be.
 - **Tampering.** A changed method, path, query, host, content, digest,
   header field, signature or signature parameter, an expired request, a
   request from the future, a replayed nonce, a wrong or unknown key,
@@ -353,8 +360,8 @@ The numbers are from a run with Dart 3.12.
   registered.
 - **Streaming.** Messages are held in memory as a whole.
 - **Certification.** No certification and no FIPS validation.
-- **Not tested:** Flutter on devices, HTTP/2, proxies and CDNs, browsers
-  other than Chrome.
+- **Not tested:** Flutter on devices, HTTP/2, the proxies, load balancers
+  and CDNs people deploy, browsers other than Chrome.
 
 The full list, with reasons, is the
 [risk register](doc/SECURITY_REVIEW.md).

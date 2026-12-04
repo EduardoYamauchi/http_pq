@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Tests that run the exchange through a reverse proxy and a forward proxy
+  written with `dart:io`, in `test/proxy_test.dart`. Products that people
+  deploy were not run.
 - `tool/benchmark.dart` measures the bytes the protection adds to a
   message and the time of an exchange next to plain HTTPS. The README has
   the numbers of an Apple M2 Max in a new Speed section and under Sizes,

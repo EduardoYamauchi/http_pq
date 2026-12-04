@@ -272,9 +272,10 @@ does not.
 A signature is 4627 bytes, which makes the `Signature` field about 6.2 kB.
 A sealed request without content adds a field of about 2.1 kB. Servers and
 proxies limit the size of header fields, and limits near 8 kB are common
-defaults. The package was tested with `HttpServer` of `dart:io` and with
-Chrome only. Whether a given proxy, load balancer or CDN passes these
-fields was not tested.
+defaults. The package was tested with `HttpServer` of `dart:io`, with
+Chrome and through a proxy written for the tests, which has no such
+limit. Whether a given proxy, load balancer or CDN passes these fields
+was not tested.
 
 Measured with `tool/benchmark.dart` on 2026-12-04: the three fields this
 package adds to a request are 6513 bytes as HTTP/1.1 lines, 6190 of them
@@ -316,7 +317,13 @@ the same maintainer, which has not been independently audited either.
   on the VM and in Chrome, but no device was used.
 - HTTP/2 and HTTP/3. `HttpClient` and `HttpServer` of `dart:io` speak
   HTTP/1.1.
-- Any proxy, load balancer or CDN between the two ends.
+- Any proxy, load balancer or CDN that people deploy. `test/proxy_test.dart`
+  runs the exchange through a reverse proxy and a forward proxy written
+  for the tests with `dart:io`. They open a new connection, rewrite `Host`,
+  change the case and the order of the field names, add fields and send
+  the content in chunks, and the exchange passes. That shows the format
+  survives what a well-behaved proxy changes. It says nothing about the
+  limits and the rewriting of a particular product.
 - HTTP clients other than `HttpClient` and `fetch`, and servers other than
   `HttpServer`. The `PqTransport` interface and `PqServer.open` are meant
   for them.
