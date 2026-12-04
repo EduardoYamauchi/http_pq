@@ -1,0 +1,263 @@
+# Security self-assessment and risk register
+
+This document is written and maintained by the project. It is **not** an
+independent audit. Its purpose is to say plainly what was checked, what is
+known to be weak and what is left to the application, so that a reviewer
+can start from the real picture.
+
+Last updated: 2026-12-03, for version 0.1.0-dev.1, a pre-release.
+
+## What the package is for
+
+An application talks to its own server over HTTPS. The TLS key exchange of
+Dart's `HttpClient` is not post-quantum today (see the README), so traffic
+that is recorded now could be decrypted by a later quantum computer, and a
+later forged certificate could not be told from a real one by TLS alone.
+
+`http_pq` adds a second layer inside TLS, between two parties that already
+hold each other's public keys:
+
+- every request and response is signed with ML-DSA-87, and
+- their content can be sealed with ML-KEM-1024, HKDF-SHA384 and
+  AES-256-GCM.
+
+The attacker it is designed against can read and change everything inside
+the TLS connection, now or later: a TLS-terminating proxy, a party that
+broke the key exchange, a holder of a mis-issued certificate. That attacker
+should not be able to read sealed content, change any signed part of a
+message without detection, replay a request, or pass off a response as the
+answer to another request.
+
+It is not designed against an attacker who has a private key of either
+side, who controls the device or the server, or who only wants to prevent
+communication.
+
+## What was checked
+
+| Area | Check | Result |
+| --- | --- | --- |
+| Signature base (RFC 9421) | The examples of sections 2.1.2, 2.2, 2.4, 2.5 and appendix B.2.1, B.2.3 to B.2.6 | All match |
+| `ml-dsa-87` | The conformance vector of c2sp.org/httpsig-pq v1.0.1: public key from seed, signature base, deterministic signature, verification | All match |
+| `Content-Digest` | The `sha-512` examples of RFC 9530 and RFC 9421 | All match |
+| Structured Fields (RFC 9651) | The community suite: 1607 parsing records, 555 serialization records | All pass |
+| HPKE, this ciphersuite | The ML-KEM-1024 vector of draft-ietf-hpke-pq-04, appendix A.3: shared secret, 10 ciphertexts with their nonces, 5 exported values | All match |
+| HMAC-SHA-384 | RFC 4231 cases 1 to 7 and 174 Project Wycheproof cases | All pass |
+| HKDF-SHA-384 | 83 Project Wycheproof cases | All pass |
+| Sealed formats | Built and opened a second time from HPKE and HKDF alone, following doc/PROTOCOL.md | Agree |
+| Tampering, in memory | Method, path, query, host, scheme, content, digest, signed fields, signature bytes, signature parameters, coverage, algorithm, tag, time window, nonce, wrong key, unknown key, sealed content, sealing key, a second client re-signing sealed content, and the same for responses | Rejected with the documented reason |
+| Tampering, over a socket | The same main cases through `HttpClient` and `HttpServer` on the loopback interface, and through `fetch` in Chrome against a server on the Dart VM | Rejected |
+| Fuzzing | About 45,000 damaged inputs per run, fixed seeds: the three Structured Fields parsers, Base64, the signature fields, the signature base, the digest field, sealed requests and responses, whole requests and whole responses | No reaction other than the documented ones. Nothing accepted that differed in a signed part |
+| Platforms | The Dart VM, JavaScript and WebAssembly in Chrome. The `dart:io` tests run on the VM only | All pass |
+| Dependencies | A test fails if `pubspec.yaml` lists a runtime dependency other than `cnsa`, or if `lib/` imports another package | Passes |
+| Algorithms | `dart run cnsa:audit lib example tool pubspec.yaml` | No algorithm outside CNSA 2.0 found |
+| Line coverage | `lib/`, measured on the Dart VM | See the README. `lib/src/transport_web.dart` and `lib/src/transport_stub.dart` are not loaded on the VM and are not part of the figure |
+
+What these checks do not show: that the composition of signature and
+sealing is sound. That needs review by someone who does this for a living,
+and it has not happened (R-01).
+
+## Risk register
+
+Severity is the project's own judgment of the harm if the risk
+materializes in a typical use.
+
+| Id | Risk | Severity | Status |
+| --- | --- | --- | --- |
+| R-01 | No independent review of the design or the code | High | Open |
+| R-02 | Metadata is signed but not sealed | High | By design, documented |
+| R-03 | No forward secrecy for sealed content | High | By design, documented |
+| R-04 | Key distribution, rotation and revocation are left to the application | High | By design, documented |
+| R-05 | In a browser, the pinned keys arrive over the TLS this package does not trust | High | Documented |
+| R-06 | Provisional identifiers and an unstable wire format | Medium | Open until 1.0 |
+| R-07 | Replay protection depends on the nonce store and on clocks | Medium | Documented |
+| R-08 | Rejections are sent without a signature | Low | Documented |
+| R-09 | No constant-time guarantee, key material stays in memory | Medium | Inherited from the runtime |
+| R-10 | Intermediaries that change messages break verification | Medium | Documented |
+| R-11 | Large header fields | Low | Documented, not tested against proxies |
+| R-12 | Cost of rejecting unauthenticated requests | Low | Partly mitigated |
+| R-13 | Content length and timing are visible | Low | Documented |
+| R-14 | Depends on drafts and on one upstream package | Medium | Open |
+| R-15 | Not tested on phones, with HTTP/2, behind proxies or with other HTTP clients | Medium | Open |
+| R-16 | Single maintainer | Medium | Open |
+
+### R-01 No independent review
+
+Neither the wire format nor the implementation has been reviewed by anyone
+outside the project. The building blocks are standards, but the way they
+are combined here is this project's own: which components a signature
+covers, how a response is tied to its request, how the signer's key enters
+the HPKE `info`. Mistakes in such compositions are common and are not found
+by test vectors. Treat the package as experimental until a review exists.
+
+### R-02 Metadata is signed but not sealed
+
+Sealing covers the content and the `content-type` field. The method, the
+address with its path and query, every other header field, the status code
+and the key identifiers are signed, so they cannot be changed, but anyone
+who can read inside the TLS connection can read them. Do not put secrets
+into paths, query strings or header fields. An `authorization` field, a
+cookie or an identifier in the URL stays as exposed as it is without this
+package.
+
+A response without content is not sealed at all. Its header fields are
+signed and readable.
+
+### R-03 No forward secrecy
+
+The server's ML-KEM-1024 sealing key is long-lived. Whoever obtains its
+seed can open every request ever sealed for it, and every response to such
+a request, from recorded traffic (RFC 9180, section 9.7.4). The package has
+no ratchet and no ephemeral server key.
+
+A server can hold several sealing keys under different numbers, which lets
+an application rotate: publish a new key, wait until clients use it, delete
+the old seed. Deleting the seed is what limits the damage, and the package
+cannot do that for the application.
+
+### R-04 Key distribution is left to the application
+
+The package verifies against the public keys it is given and has no opinion
+on how they got there. There is no discovery, no certificate, no revocation
+and no trust on first use. If an attacker can replace a pinned key, in the
+app bundle, in a configuration service or on the server, every guarantee is
+gone, and the package cannot notice.
+
+A client key that leaks is revoked by removing it from the server's table,
+which the application has to do. Seeds are not encrypted by this package.
+Protect them with the platform key store or with file permissions.
+
+### R-05 Browsers
+
+A web page receives its code and, usually, its pinned keys over the same
+TLS connection whose long-term confidentiality and authenticity are in
+doubt. An attacker who can change that delivery can change the keys or the
+code. In a browser the package therefore protects against a passive
+attacker who records traffic, and against changes to API traffic by a party
+that cannot change the page, but not against an attacker who can serve a
+modified page. A signing key held by a page is also readable by any script
+that runs in that page.
+
+### R-06 Provisional identifiers, unstable format
+
+Two media types, one header field name, the signature tag and two HPKE
+labels were made up for this package and are registered nowhere
+(doc/PROTOCOL.md lists them). The wire format can change in any release
+before 1.0, and a client and a server must then be updated together. The
+format has one implementation.
+
+### R-07 Replay protection
+
+- The default nonce store lives in the memory of one process. A second
+  process does not see it, so a deployment with several processes needs a
+  shared store behind the `NonceStore` interface, with an atomic insert.
+- After a restart, the default store is empty. A request accepted before
+  the restart can be accepted once more until its signature expires. With
+  the default limits that is at most 6 minutes.
+- The time window depends on the clocks of both sides. A client whose
+  clock is off by more than the validity plus the skew is locked out. An
+  attacker who can set the server's clock back can replay old requests
+  once the store has forgotten them.
+- A full store rejects new requests. Only requests with a valid signature
+  and digest take up space, so this is a lever for an accepted client, not
+  for a stranger.
+- Responses carry no nonce. A response verifies only for the request whose
+  `Signature-Input` it covers, and the client holds that request, so a
+  response cannot be replayed to another request. The same response can be
+  delivered twice to the same waiting request, which an HTTP client does
+  not do.
+
+### R-08 Unsigned rejections
+
+When the server adapter rejects a request it answers 400, 401 or 413
+without a signature, because it may not know the sender. A client cannot
+tell such an answer from one that an attacker inserted. In both cases the
+client reports a failure and no content, so the effect is a denial of
+service, which an attacker in that position has anyway.
+
+The status code tells the sender roughly which check failed. The checks
+that depend on secret material (the signature and the opening of sealed
+content) are only reached, in the case of opening, by a holder of an
+accepted signing key.
+
+### R-09 Timing and memory
+
+Dart gives no constant-time guarantee and cannot reliably erase memory.
+The primitives come from package `cnsa`, whose risk register describes what
+was measured and what was not:
+https://github.com/EduardoYamauchi/cnsa/blob/main/doc/SECURITY_REVIEW.md
+
+The code added here handles secrets in HMAC, HKDF and the HPKE key
+schedule, where the running time depends on lengths only as far as the
+runtime allows. No timing measurement was made for this package.
+
+### R-10 Intermediaries
+
+Anything between the two ends that changes a signed part of a message
+breaks verification: rewriting the path or the host, adding to or
+re-encoding a signed header field, compressing or re-chunking content in a
+way that changes its bytes, relabeling the signature. This is the purpose
+of a signature, but it means the package cannot be used through gateways
+that transform requests. The server adapter needs to be told the origin
+that clients use, because the server sees only the path.
+
+The address is compared after the normalization that Dart's `Uri` applies
+(doc/PROTOCOL.md, deviation 4). Two different addresses that normalize to
+the same text are the same address for this package. An application that
+routes on the raw request line could see a difference that the signature
+does not.
+
+### R-11 Large header fields
+
+A signature is 4627 bytes, which makes the `Signature` field about 6.2 kB.
+A sealed request without content adds a field of about 2.1 kB. Servers and
+proxies limit the size of header fields, and limits near 8 kB are common
+defaults. The package was tested with `HttpServer` of `dart:io` and with
+Chrome only. Whether a given proxy, load balancer or CDN passes these
+fields was not tested.
+
+### R-12 Cost of rejecting requests
+
+For a request from a stranger the server parses the signature fields and
+stops at the unknown key identifier. For a request that names a known key
+identifier it performs one ML-DSA-87 verification before it can reject, and
+a SHA-512 over the content if the signature holds. The adapter limits the
+content to 1 MiB by default and reads it into memory. There is no rate
+limiting. Put the usual limits in front of the server.
+
+### R-13 Length and timing
+
+Sealing does not pad. The length of the content can be derived from the
+length of the sealed message (RFC 9180, section 9.7.6), and the time and
+size of each exchange are visible.
+
+### R-14 Drafts and upstream
+
+The HPKE KEM follows draft-connolly-cfrg-hpke-mlkem-04, the reference of
+its IANA entry, and the `ml-dsa-87` signature algorithm follows a C2SP
+specification. If the final documents differ, the package has to follow and
+the wire format changes. All primitives come from one package, `cnsa`, by
+the same maintainer, which has not been independently audited either.
+
+### R-15 What was not tested
+
+- Flutter on phones or desktops. The code is pure Dart and the tests run
+  on the VM and in Chrome, but no device was used.
+- HTTP/2 and HTTP/3. `HttpClient` and `HttpServer` of `dart:io` speak
+  HTTP/1.1.
+- Any proxy, load balancer or CDN between the two ends.
+- HTTP clients other than `HttpClient` and `fetch`, and servers other than
+  `HttpServer`. The `PqTransport` interface and `PqServer.open` are meant
+  for them.
+- Browsers other than Chrome.
+- The oldest SDK the pubspec allows, 3.9.0. CI is set up to test it.
+- Content of more than a few hundred kilobytes. Messages are held in
+  memory as a whole. There is no streaming.
+
+### R-16 Single maintainer
+
+One person maintains the package. Reviews and fixes depend on that
+person's time.
+
+## Reporting
+
+See [SECURITY.md](../SECURITY.md).
