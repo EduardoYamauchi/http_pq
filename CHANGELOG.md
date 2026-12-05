@@ -7,6 +7,8 @@ Documentation only. The code and the wire format are those of 1.0.0.
 - After Quick start, the README has a short section on the related
   packages, `cnsa`, `purepq` and `http_pq`, and why none of them takes
   third-party code.
+- The summary card of the evidence is at the top of the README, after
+  the list of features.
 
 ## 1.0.0
 

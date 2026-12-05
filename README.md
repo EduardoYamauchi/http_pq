@@ -35,6 +35,8 @@ stay protected even if the TLS layer around them is read or broken later.
   RFC behind each rule and every deviation, is in
   [doc/PROTOCOL.md](doc/PROTOCOL.md).
 
+![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
+
 ## Why at the application layer
 
 A post-quantum key exchange in TLS would be the simpler answer, but a Dart
@@ -400,8 +402,6 @@ package adds around its secrets (HMAC, HKDF, the HPKE key schedule, the
 keys of a sealed response) with a statistical test. Five runs on one
 machine found no difference, which is not a proof. CI runs it as an
 informational job.
-
-![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).
