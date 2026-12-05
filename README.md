@@ -35,6 +35,26 @@ stay protected even if the TLS layer around them is read or broken later.
   RFC behind each rule and every deviation, is in
   [doc/PROTOCOL.md](doc/PROTOCOL.md).
 
+## Three packages
+
+This package is one of three pure Dart packages for post-quantum
+cryptography by the same author. Pick the one that fits:
+
+| Package | What it does | Use it when |
+| --- | --- | --- |
+| [`cnsa`](https://pub.dev/packages/cnsa) | The CNSA 2.0 suite and nothing else: ML-KEM-1024, ML-DSA-87, AES-256-GCM, SHA-384, SHA-512 and LMS verification. A command that finds every other algorithm in your project. | You have to follow CNSA 2.0, or you want the strongest settings with no weaker option to pick by mistake. |
+| [`purepq`](https://pub.dev/packages/purepq) | ML-KEM and ML-DSA in every parameter set, JSON Web Tokens signed with ML-DSA, and an experimental hybrid with P-384. | You need another strength, such as ML-KEM-768 or ML-DSA-65 to match a peer, or tokens signed with ML-DSA. |
+| **`http_pq`** (this one) | Signs and seals HTTP requests and responses inside ordinary HTTPS. A client for Flutter and Dart, a server side for Dart. | You want to protect the traffic of your own API now, before TLS in Dart offers a post-quantum key exchange. |
+
+The three share one rule: no third-party code. `cnsa` and `purepq`
+have no runtime dependencies, and `http_pq` depends only on `cnsa`.
+Every package in a dependency tree is one more place where a
+poisoned release can put code into your app, and cryptography is
+where that hurts most. So each repository has a test that fails if
+an unexpected dependency appears, CI pins every GitHub Action to a
+commit hash, and releases are published by CI only after a person
+approves them.
+
 ## Why at the application layer
 
 A post-quantum key exchange in TLS would be the simpler answer, but a Dart

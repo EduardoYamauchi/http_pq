@@ -43,7 +43,7 @@ MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 MACHINE = "Apple M2 Max · macOS 27.2.1 · Dart 3.12.0, compiled ahead of time · 2026-12-04"
 
 # The code the numbers were measured on. A release sets this to its version.
-VERSION = "http_pq 1.0.0"
+VERSION = "http_pq 1.0.1"
 SOURCE = "github.com/EduardoYamauchi/http_pq"
 
 
