@@ -35,27 +35,6 @@ stay protected even if the TLS layer around them is read or broken later.
   RFC behind each rule and every deviation, is in
   [doc/PROTOCOL.md](doc/PROTOCOL.md).
 
-## Why at the application layer
-
-A post-quantum key exchange in TLS would be the simpler answer, but a Dart
-application cannot ask for one today. Measured on 2026-12-03 with Dart
-3.12: `HttpClient` negotiated plain X25519 with a server that offers the
-hybrid group X25519MLKEM768, and `dart:io` has no API to choose TLS groups.
-[dart-lang/sdk#63670](https://github.com/dart-lang/sdk/issues/63670) tracks
-it.
-
-Until that changes, traffic recorded today can be decrypted once the key
-exchange can be broken. `http_pq` protects the part that an application
-controls: the messages it exchanges with its own server.
-
-|  | Without http_pq | With http_pq |
-| --- | --- | --- |
-| Content of requests and responses | Protected by TLS only | Sealed with ML-KEM-1024, also inside TLS |
-| Method, address, header fields, status code | Protected by TLS only | Signed. Still readable inside TLS |
-| A changed or forged message | Detected by TLS only | Rejected by the ML-DSA-87 signature |
-| A repeated request | Accepted | Rejected |
-| Who sent the request | Whatever the application adds | The holder of a pinned client key |
-
 ## Quick start
 
 ```sh
@@ -122,6 +101,27 @@ Future<void> main() async {
 
 [example/](example/) has a client and a server that run as they are, and a
 single program that prints the messages as they travel.
+
+## Why at the application layer
+
+A post-quantum key exchange in TLS would be the simpler answer, but a Dart
+application cannot ask for one today. Measured on 2026-12-03 with Dart
+3.12: `HttpClient` negotiated plain X25519 with a server that offers the
+hybrid group X25519MLKEM768, and `dart:io` has no API to choose TLS groups.
+[dart-lang/sdk#63670](https://github.com/dart-lang/sdk/issues/63670) tracks
+it.
+
+Until that changes, traffic recorded today can be decrypted once the key
+exchange can be broken. `http_pq` protects the part that an application
+controls: the messages it exchanges with its own server.
+
+|  | Without http_pq | With http_pq |
+| --- | --- | --- |
+| Content of requests and responses | Protected by TLS only | Sealed with ML-KEM-1024, also inside TLS |
+| Method, address, header fields, status code | Protected by TLS only | Signed. Still readable inside TLS |
+| A changed or forged message | Detected by TLS only | Rejected by the ML-DSA-87 signature |
+| A repeated request | Accepted | Rejected |
+| Who sent the request | Whatever the application adds | The holder of a pinned client key |
 
 ## Related packages
 
