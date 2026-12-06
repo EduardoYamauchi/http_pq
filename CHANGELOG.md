@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The minimum Dart SDK is now 3.10.0, and CI tests 3.10.0 next to the
+  current stable SDK. Projects on Dart 3.9 keep resolving to 1.0.2.
+
 ## 1.0.2
 
 Tooling only. The code and the wire format are those of 1.0.0.

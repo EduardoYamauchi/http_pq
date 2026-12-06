@@ -3,7 +3,7 @@ description: Runs the http_pq exchange over HTTP/2 with package:http2. Not publi
 publish_to: none
 
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.10.0
 
 dependencies:
   http2: ^2.3.0

@@ -362,7 +362,7 @@ the same maintainer, which has not been independently audited either.
   the sandbox the tests ran in on the development machine, and Safari was
   not tried. `dart test -p firefox` and `dart test -p safari` are the
   commands, and CI runs neither.
-- The oldest SDK the pubspec allows, 3.9.0. CI is set up to test it.
+- The oldest SDK the pubspec allows, 3.10.0. CI is set up to test it.
 - Content of more than a few hundred kilobytes. Messages are held in
   memory as a whole. There is no streaming.
 

@@ -14,7 +14,7 @@ topics:
   - ml-dsa
 
 environment:
-  sdk: ^3.9.0
+  sdk: ^3.10.0
 
 dependencies:
   cnsa: ^1.1.0
