@@ -296,6 +296,7 @@ void main() {
     ..writeln();
 
   var failed = false;
+  final rows = <String>[];
   for (final timingCase in buildCases()) {
     final result = measure(timingCase);
     final flagged = result.t.abs() >= threshold;
@@ -317,10 +318,85 @@ void main() {
         '  t = ${result.t.toStringAsFixed(2).padLeft(7)}   '
         'difference = ${difference.toStringAsFixed(3)}%   $verdict',
       );
+    rows.add(
+      summaryRow(
+        timingCase,
+        result,
+        verdict,
+        counts: flagged != timingCase.isControl,
+      ),
+    );
   }
 
   stdout
     ..writeln()
     ..writeln('sink: $sink');
+  writeSummary(
+    'Timing check',
+    failed
+        ? 'A case that counts was flagged. It is in bold. A shared runner is '
+              'noisy: measure it again before trusting or dismissing it, and '
+              'read it before any release.'
+        : 'No case that counts was flagged.',
+    rows,
+  );
   exitCode = failed ? 1 : 0;
+}
+
+/// One row of the table [writeSummary] writes. [counts] puts it in bold.
+String summaryRow(
+  TimingCase timingCase,
+  TimingResult result,
+  String verdict, {
+  required bool counts,
+}) {
+  final difference =
+      100 * (result.meanA - result.meanB) / ((result.meanA + result.meanB) / 2);
+  final cells = [
+    timingCase.name,
+    '${timingCase.classA} against ${timingCase.classB}',
+    result.t.toStringAsFixed(2),
+    '${difference.toStringAsFixed(3)}%',
+    verdict,
+  ].map((cell) => counts ? '**$cell**' : cell);
+  return '| ${cells.join(' | ')} |';
+}
+
+/// Appends [rows] to the file that GITHUB_STEP_SUMMARY names, under a
+/// heading with [title], the processor model and [note]. Does nothing
+/// outside GitHub Actions, so a flagged case shows on the page of the run
+/// and not only in the log.
+void writeSummary(String title, String note, List<String> rows) {
+  final path = Platform.environment['GITHUB_STEP_SUMMARY'];
+  if (path == null || path.isEmpty) return;
+  File(path).writeAsStringSync(
+    [
+      '### $title',
+      '',
+      'Processor: ${processorModel()}. Threshold |t| < $threshold.',
+      '',
+      note,
+      '',
+      '| Case | Classes | t | Difference | Verdict |',
+      '| --- | --- | --- | --- | --- |',
+      ...rows,
+      '',
+      '',
+    ].join('\n'),
+    mode: FileMode.append,
+  );
+}
+
+/// The model name of the processor on Linux, or a placeholder elsewhere.
+String processorModel() {
+  try {
+    for (final line in File('/proc/cpuinfo').readAsLinesSync()) {
+      if (line.startsWith('model name')) {
+        return line.substring(line.indexOf(':') + 1).trim();
+      }
+    }
+  } on FileSystemException {
+    // Not Linux.
+  }
+  return 'not known';
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Tooling:
+
+- The timing check writes a table of its results and the processor model
+  to the summary of the CI run, with flagged cases in bold, so they show on
+  the page of the run and not only in the log.
+
 ## 1.0.1
 
 Documentation only. The code and the wire format are those of 1.0.0.

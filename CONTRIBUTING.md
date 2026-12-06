@@ -87,7 +87,12 @@ Everything in the repository is written in English.
 ## How releases happen
 
 A maintainer bumps the version, pushes a tag `vX.Y.Z` and approves the
-publishing job in GitHub Actions. The README loads its charts from
+publishing job in GitHub Actions. Before the tag, the maintainer reads the
+summary of the CI run of that commit. The timing job writes a table there,
+with the processor model, and a flagged case is in bold. That job never
+fails the build, because shared runners are noisy, so nobody notices a flag
+unless they read it. The package `cnsa` released a Base64 encoder in 1.1.1
+that its timing job had flagged on AMD runners. The README loads its charts from
 `main`, and each chart names the code it was measured on in its corner.
 pub.dev accepts the upload through a
 short-lived OIDC token for this repository. Nobody holds a publishing

@@ -89,7 +89,8 @@ jobs:
       # The tool exits with 1 when a secret-dependent case is flagged. A
       # shared runner is noisy, so that is reported as a warning: a prompt to
       # measure on a quiet machine, not a verdict. Any other failure of the
-      # tool fails the job.
+      # tool fails the job. The tool also writes its table to the summary of
+      # the run.
       - name: Run the timing check
         run: |
           status=0
