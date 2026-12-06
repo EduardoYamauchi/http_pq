@@ -5,8 +5,8 @@ independent audit. Its purpose is to say plainly what was checked, what is
 known to be weak and what is left to the application, so that a reviewer
 can start from the real picture.
 
-Last updated: 2026-12-05, for version 1.0.1, which changes the
-documentation only.
+Last updated: 2026-12-06, for version 1.0.2, which changes the
+timing tool only.
 
 Version 1.0.0 promises a stable API and a frozen wire format and nothing
 else. It was released with every risk below in the state the table
