@@ -1,9 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+The code and the wire format are those of 1.0.0.
+
+Compatibility:
 
 - The minimum Dart SDK is now 3.10.0, and CI tests 3.10.0 next to the
   current stable SDK. Projects on Dart 3.9 keep resolving to 1.0.2.
+
+Documentation:
+
+- The README has a section on what changes when Dart supports
+  post-quantum TLS (dart-lang/sdk#63670) and what this package still adds
+  then.
+- Speed, three more timing runs and the charts are measured again for
+  1.1.0. The bytes added to a message were measured before format 1 was
+  frozen, whose shorter tag saves 2 bytes, and are corrected: 6511 for a
+  signed request instead of 6513.
 
 ## 1.0.2
 

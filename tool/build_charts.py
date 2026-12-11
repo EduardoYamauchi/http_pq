@@ -40,10 +40,10 @@ THEMES = {
 SANS = "Inter, 'SF Pro Text', -apple-system, 'Helvetica Neue', Arial, sans-serif"
 MONO = "'JetBrains Mono', 'SF Mono', Menlo, monospace"
 
-MACHINE = "Apple M2 Max · macOS 27.2.1 · Dart 3.12.0, compiled ahead of time · 2026-12-04"
+MACHINE = "Apple M2 Max · macOS 27.2.1 · Dart 3.12.0, compiled ahead of time · 2026-12-11"
 
 # The code the numbers were measured on. A release sets this to its version.
-VERSION = "http_pq 1.0.1"
+VERSION = "http_pq 1.1.0"
 SOURCE = "github.com/EduardoYamauchi/http_pq"
 
 
@@ -172,12 +172,12 @@ def stacked_rows(groups, scale, y_top, row_h, gap, label_x, half, total_fmt):
 SIGNATURE = 6190
 BYTES = [
     ("Signed", [
-        ("request", [("s1", SIGNATURE, ""), ("s2", 323, "")], "6,190 + 323", None),
-        ("response", [("s1", SIGNATURE, ""), ("s2", 362, "")], "6,190 + 362", None),
+        ("request", [("s1", SIGNATURE, ""), ("s2", 321, "")], "6,190 + 321", None),
+        ("response", [("s1", SIGNATURE, ""), ("s2", 360, "")], "6,190 + 360", None),
     ]),
     ("Signed and sealed", [
-        ("request", [("s1", SIGNATURE, ""), ("s2", 323, ""), ("s3", 1618, "")], "6,190 + 323 + 1,618", None),
-        ("response", [("s1", SIGNATURE, ""), ("s2", 362, ""), ("s3", 75, "")], "6,190 + 362 + 75", None),
+        ("request", [("s1", SIGNATURE, ""), ("s2", 321, ""), ("s3", 1618, "")], "6,190 + 321 + 1,618", None),
+        ("response", [("s1", SIGNATURE, ""), ("s2", 360, ""), ("s3", 75, "")], "6,190 + 360 + 75", None),
     ]),
     ("For scale", [
         ("the content of one message", [("muted", 1024, "")], "", None),
@@ -213,18 +213,18 @@ def added_bytes():
 
 LATENCY = [
     ("Over HTTPS, loopback", [
-        ("without http_pq", [("muted", 0.155, "")], "", None),
-        ("signed", [("s3", 12.301, "")], "", (10.398, 17.183)),
-        ("signed and sealed", [("s3", 13.753, "")], "", (11.905, 17.647)),
+        ("without http_pq", [("muted", 0.136, "")], "", None),
+        ("signed", [("s3", 14.09, "")], "", (11.46, 18.60)),
+        ("signed and sealed", [("s3", 15.64, "")], "", (13.13, 20.52)),
     ]),
     ("The four steps, in memory", [
         ("signed", [
-            ("s1", 3.358, "client 3.36"), ("s2", 2.166, "server 2.17"),
-            ("s1", 3.529, "server 3.53"), ("s2", 2.205, "client 2.21"),
+            ("s1", 3.95, "client 3.95"), ("s2", 2.45, "server 2.45"),
+            ("s1", 3.83, "server 3.83"), ("s2", 2.51, "client 2.51"),
         ], "sum of the medians", None),
         ("signed and sealed", [
-            ("s1", 4.050, "client 4.05"), ("s2", 2.888, "server 2.89"),
-            ("s1", 3.165, "server 3.17"), ("s2", 2.288, "client 2.29"),
+            ("s1", 4.68, "client 4.68"), ("s2", 3.28, "server 3.28"),
+            ("s1", 3.67, "server 3.67"), ("s2", 2.59, "client 2.59"),
         ], "sum of the medians", None),
     ]),
 ]
@@ -241,7 +241,7 @@ def latency():
     top, row_h, gap = 208, 100, 60
     bottom = top + 5 * row_h + gap
     scale, grid = linear_axis(
-        460, 1260, 18, [0, 3, 6, 9, 12, 15, 18], top - 8, bottom + 8,
+        460, 1260, 21, [0, 3, 6, 9, 12, 15, 18, 21], top - 8, bottom + 8,
         lambda t: f"{t:g} ms",
     )
     body = stacked_rows(LATENCY, scale, top, row_h, gap, 440, 13, ms)
@@ -254,7 +254,7 @@ def latency():
     note = text(RIGHT, 160, "bar: median · whisker: 5th to 95th percentile", 14, fill="muted", anchor="end")
     return frame(
         "Time of one exchange",
-        "A POST with 1,024 bytes of JSON and a response of the same size. Two signatures and two verifications are 11.3 of the 12.3 ms.",
+        "A POST with 1,024 bytes of JSON and a response of the same size. Two signatures and two verifications are 12.7 of the 14.1 ms.",
         "\n".join([key, note, grid, body]),
         MACHINE + " · tool/benchmark.dart · client and server in one process · linear scale from zero",
     )
@@ -331,7 +331,7 @@ def evidence():
         "What is verified, and what is not",
         "Post-quantum protection for HTTP messages in pure Dart: ML-DSA-87 signatures and ML-KEM-1024 sealing, over ordinary HTTPS.",
         "\n".join(out),
-        "2026-12-04 · the README and doc/SECURITY_REVIEW.md hold the evidence",
+        "2026-12-11 · the README and doc/SECURITY_REVIEW.md hold the evidence",
     )
 
 

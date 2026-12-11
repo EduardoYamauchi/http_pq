@@ -123,6 +123,26 @@ controls: the messages it exchanges with its own server.
 | A repeated request | Accepted | Rejected |
 | Who sent the request | Whatever the application adds | The holder of a pinned client key |
 
+## When Dart supports post-quantum TLS
+
+[dart-lang/sdk#63670](https://github.com/dart-lang/sdk/issues/63670) asks
+for the hybrid group X25519MLKEM768 in `dart:io`. On 2026-12-11 it was
+still open. When it ships, the measurement of 2026-12-03 will be repeated,
+and the section above will say from which Dart version the connection
+itself is post-quantum.
+
+`http_pq` keeps a job after that. TLS protects the connection, and this
+package protects the messages:
+
+- An ML-DSA-87 signature shows which client sent a request and which
+  server answered it, and that neither was changed.
+- A repeated request is rejected.
+- The application pins the keys of both sides, apart from the
+  certificates that TLS uses.
+- Sealed content stays sealed after a proxy or a CDN ends the TLS
+  connection, because only the holder of the sealing key can open it. This
+  follows from the design. No test with a real proxy has been run.
+
 ## Related packages
 
 | Package | Use it for |
@@ -262,45 +282,48 @@ with a header field counted as its HTTP/1.1 line:
 
 | Message | Bytes added | Of which |
 | --- | --- | --- |
-| Signed request | 6513 | `Signature` 6190, `Signature-Input` 207, `Content-Digest` 116 |
-| Signed response | 6552 | `Signature` 6190, `Signature-Input` 246, `Content-Digest` 116 |
-| Signed and sealed request | 8131 | The three fields 6513, sealing 1618 |
-| Signed and sealed response | 6627 | The three fields 6552, sealing 75 |
+| Signed request | 6511 | `Signature` 6190, `Signature-Input` 205, `Content-Digest` 116 |
+| Signed response | 6550 | `Signature` 6190, `Signature-Input` 244, `Content-Digest` 116 |
+| Signed and sealed request | 8129 | The three fields 6511, sealing 1618 |
+| Signed and sealed response | 6625 | The three fields 6550, sealing 75 |
 
-![Bar chart of the bytes added to one message that carries 1,024 bytes of JSON. Signed request 6,513 and signed response 6,552. Signed and sealed request 8,131 and response 6,627. The Signature field is 6,190 bytes of each.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/bytes-dark.png)
+![Bar chart of the bytes added to one message that carries 1,024 bytes of JSON. Signed request 6,511 and signed response 6,550. Signed and sealed request 8,129 and response 6,625. The Signature field is 6,190 bytes of each.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/bytes-dark.png)
 
 ## Speed
 
 Measured on an Apple M2 Max with macOS 27.2.1 and Dart 3.12.0, compiled
-ahead of time, on 2026-12-04. One exchange is a POST with 1024 bytes of
-JSON and a response of the same size, between a client and a server in
-one process over HTTPS on the loopback interface. Lower is better.
+ahead of time, on 2026-12-11 for 1.1.0. One exchange is a POST with 1024
+bytes of JSON and a response of the same size, between a client and a
+server in one process over HTTPS on the loopback interface. Lower is
+better. Other programs were open during the measurement. The code is that
+of 1.0.2, whose numbers, measured on a quieter machine on 2026-12-04, were
+about 13% lower.
 
-![Bar chart of the time of one exchange. Plain HTTPS 0.16 ms, signed 12.3 ms, signed and sealed 13.8 ms. The four steps measured in memory add up to 11.3 ms signed and 12.4 ms signed and sealed.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/latency-dark.png)
+![Bar chart of the time of one exchange. Plain HTTPS 0.14 ms, signed 14.1 ms, signed and sealed 15.6 ms. The four steps measured in memory add up to 12.7 ms signed and 14.2 ms signed and sealed.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/latency-dark.png)
 
 | Exchange over HTTPS, loopback | Median | 5th to 95th percentile |
 | --- | --- | --- |
-| Without this package | 0.16 ms | 0.15 to 0.18 ms |
-| Signed | 12.3 ms | 10.4 to 17.2 ms |
-| Signed and sealed | 13.8 ms | 11.9 to 17.6 ms |
+| Without this package | 0.14 ms | 0.11 to 0.20 ms |
+| Signed | 14.1 ms | 11.5 to 18.6 ms |
+| Signed and sealed | 15.6 ms | 13.1 to 20.5 ms |
 
-The protection costs about 12 to 14 ms of processor time for each
+The protection costs about 14 to 16 ms of processor time for each
 exchange on this machine. Each message is signed once and verified once
 with ML-DSA-87, which the
-[cnsa README](https://pub.dev/packages/cnsa#speed) measures at 3.7 ms to
-sign and 2.3 ms to verify on the same machine. The steps, measured in
+[cnsa README](https://pub.dev/packages/cnsa#speed) measures at 3.5 ms to
+sign and 2.2 ms to verify on the same machine. The steps, measured in
 memory:
 
 | Step | Signed | Signed and sealed |
 | --- | --- | --- |
-| Client protects the request | 3.36 ms | 4.05 ms |
-| Server verifies and opens it | 2.17 ms | 2.89 ms |
-| Server protects the response | 3.53 ms | 3.17 ms |
-| Client verifies and opens it | 2.21 ms | 2.29 ms |
-| Sum | 11.3 ms | 12.4 ms |
+| Client protects the request | 3.95 ms | 4.68 ms |
+| Server verifies and opens it | 2.45 ms | 3.28 ms |
+| Server protects the response | 3.83 ms | 3.67 ms |
+| Client verifies and opens it | 2.51 ms | 2.59 ms |
+| Sum | 12.7 ms | 14.2 ms |
 
-The values are medians. The two steps that sign spread from about 2.5 to
-7.3 ms, because ML-DSA signing retries until a candidate signature is
+The values are medians. The two steps that sign spread from about 2.8 to
+8.2 ms, because ML-DSA signing retries until a candidate signature is
 safe to publish. A network round trip adds its own time to both sides of
 the comparison.
 
@@ -397,8 +420,9 @@ The primitives come from [`cnsa`](https://pub.dev/packages/cnsa). Dart
 gives no constant-time guarantee and cannot erase key material from memory.
 [`tool/timing_check.dart`](tool/timing_check.dart) measures the code this
 package adds around its secrets (HMAC, HKDF, the HPKE key schedule, the
-keys of a sealed response) with a statistical test. Five runs on one
-machine found no difference, which is not a proof. CI runs it as an
+keys of a sealed response) with a statistical test. Eight runs on one
+machine, five on 2026-12-04 and three on 2026-12-11, found no difference,
+which is not a proof. CI runs it as an
 informational job.
 
 ![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)

@@ -5,8 +5,7 @@ independent audit. Its purpose is to say plainly what was checked, what is
 known to be weak and what is left to the application, so that a reviewer
 can start from the real picture.
 
-Last updated: 2026-12-06, for version 1.0.2, which changes the
-timing tool only.
+Last updated: 2026-12-11, for version 1.1.0.
 
 Version 1.0.0 promises a stable API and a frozen wire format and nothing
 else. It was released with every risk below in the state the table
@@ -244,6 +243,14 @@ What this does not show:
   runs. The cases now repeat the operation inside one measurement. The
   numbers above are from that version.
 
+Three more runs on 2026-12-11, for 1.1.0, with the same code, the same
+compiler and other programs open, flagged nothing. The largest |t| was
+2.26 for HKDF, 2.04 for the comparison, 1.93 for opening a sealed
+response, 1.82 for HMAC and 0.70 for the HPKE key schedule. The control
+was flagged in every run, between 2,142 and 2,779. The HKDF case gave
+0.94, 2.26 and -1.17 and the HPKE case 0.70, -0.57 and 0.31, so the sign
+did not stay positive as it did on 2026-12-04.
+
 On 2026-12-04 the code that sees a seed, a shared secret or a key derived
 from one was read for four things: a branch, a table index, a division or
 a multiplication of a 0 or 1 bit that depends on the secret. The last one
@@ -293,8 +300,8 @@ Chrome and through a proxy written for the tests, which has no such
 limit. Whether a given proxy, load balancer or CDN passes these fields
 was not tested.
 
-Measured with `tool/benchmark.dart` on 2026-12-04: the three fields this
-package adds to a request are 6513 bytes as HTTP/1.1 lines, 6190 of them
+Measured with `tool/benchmark.dart` on 2026-12-11: the three fields this
+package adds to a request are 6511 bytes as HTTP/1.1 lines, 6190 of them
 the `Signature` field. That leaves about 1.5 kB for every other header
 field under a limit of 8 kB.
 
