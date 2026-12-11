@@ -248,6 +248,65 @@ final class SharedNonceStore implements NonceStore {
 }
 ```
 
+### Key rotation
+
+Each of the three kinds of key can be replaced without a moment in which
+requests fail. In each case one side accepts the old and the new key for a
+while, the other side moves, and then the old key goes.
+
+**The signing key of a client.** Add the new public key to `clientKeys`
+of the server under a new name, move the client to the new key and name,
+then remove the old entry.
+
+```dart
+clientKeys: {
+  'client-1': oldClientPublicKey, // remove once the client has moved
+  'client-1-2027': newClientPublicKey,
+},
+```
+
+**The signing key of the server.** Since 1.2.0 a client accepts several
+server keys, by the name the server signs under. Give the clients both
+keys, switch the server to the new key and name, then drop the old key
+from the clients.
+
+```dart
+final client = PqClient(
+  signingKey: PqSigningKey.fromSeed(clientSeed),
+  keyId: 'client-1',
+  serverPublicKeys: {
+    'server-1': oldServerPublicKey,
+    'server-2': newServerPublicKey,
+  },
+  serverSealingPublicKey: serverSealingPublicKey,
+);
+```
+
+A response must name one of these keys in its `keyid` and verify under
+it. With `serverPublicKey`, a single key, the name is not checked, as in
+earlier versions.
+
+**The sealing key of the server.** `sealingKeys` holds keys by a number
+from 0 to 255, and every sealed request says which one it used. Add the
+new key under a new number, move the clients to it with
+`serverSealingPublicKey` and `sealingKeyId`, then remove the old key.
+
+```dart
+sealingKeys: {
+  0: PqSealingKey.fromSeed(oldSealingSeed), // remove once clients moved
+  1: PqSealingKey.fromSeed(newSealingSeed),
+},
+```
+
+Delete the old sealing seed once no client uses it. Whoever obtains a
+sealing seed can open every recorded request sealed for it, and the
+responses to those requests (see [What is not covered](#what-is-not-covered)).
+Rotating often and deleting old seeds limits how much one leaked seed
+opens.
+
+The keys are fixed when a `PqClient` or `PqServer` is created. To change
+them in a running process, create a new one.
+
 ### Errors
 
 A message that is rejected throws `PqException`. Its `reason` is one of
@@ -292,7 +351,9 @@ with a header field counted as its HTTP/1.1 line:
 ## Speed
 
 Measured on an Apple M2 Max with macOS 27.2.1 and Dart 3.12.0, compiled
-ahead of time, on 2026-12-11 for 1.1.0. One exchange is a POST with 1024
+ahead of time, on 2026-12-11 for 1.1.0. A run of 1.2.0 the same day,
+whose only change on this path is a lookup of the server key, gave the
+same sizes and steps within the spread below. One exchange is a POST with 1024
 bytes of JSON and a response of the same size, between a client and a
 server in one process over HTTPS on the loopback interface. Lower is
 better. Other programs were open during the measurement. The code is that
@@ -338,7 +399,7 @@ dart compile exe tool/benchmark.dart -o /tmp/http_pq_benchmark
 
 ## What is tested
 
-`dart test` runs 278 tests on the Dart VM, and 238 each compiled to
+`dart test` runs 287 tests on the Dart VM, and 247 each compiled to
 JavaScript and to WebAssembly in Chrome. The 62 tests that need `dart:io`
 run on the VM only, and 22 tests of the `fetch` transport run in the
 browser only.
@@ -359,6 +420,10 @@ browser only.
   were recorded once: a sealed POST, a sealed GET and a signed POST that
   is not sealed. The tests open and verify the recorded bytes on every
   platform, so a change of what the format accepts fails a test.
+- **Key rotation.** Each of the three kinds of key is replaced with the
+  old and the new one accepted side by side. A response under a server
+  key the client does not hold, or signed with another key than the one
+  it names, is rejected, and so is a client that still uses a removed key.
 - **Round trips** in memory, over a real socket between `HttpClient` and
   `HttpServer`, and from Chrome with `fetch` to a server on the Dart VM.
 - **Intermediaries.** A reverse proxy in front of the server and a
@@ -401,9 +466,11 @@ The numbers are from a run with Dart 3.12.
 - **Metadata.** The address, the header fields and the status code are
   signed, not encrypted. Lengths and timing are visible.
 - **Forward secrecy.** Whoever obtains the server's sealing seed can open
-  recorded content sealed for it. Rotate sealing keys.
-- **Key management.** Generating, storing, distributing, rotating and
-  revoking keys is the application's job.
+  recorded content sealed for it. Rotate sealing keys and delete the old
+  seeds, see [Key rotation](#key-rotation).
+- **Key management.** Generating, storing, distributing and revoking keys
+  is the application's job. The package accepts old and new keys side by
+  side during a rotation, and the application decides when to move.
 - **Interoperability.** Nobody else implements this wire format. Its media
   types, one header field and its labels are not registered.
 - **Streaming.** Messages are held in memory as a whole.
@@ -420,12 +487,12 @@ The primitives come from [`cnsa`](https://pub.dev/packages/cnsa). Dart
 gives no constant-time guarantee and cannot erase key material from memory.
 [`tool/timing_check.dart`](tool/timing_check.dart) measures the code this
 package adds around its secrets (HMAC, HKDF, the HPKE key schedule, the
-keys of a sealed response) with a statistical test. Eight runs on one
-machine, five on 2026-12-04 and three on 2026-12-11, found no difference,
+keys of a sealed response) with a statistical test. Eleven runs on one
+machine, five on 2026-12-04 and six on 2026-12-11, found no difference,
 which is not a proof. CI runs it as an
 informational job.
 
-![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
+![Summary card. Checked: 2,162 Structured Fields suite records, about 44,000 damaged inputs per fuzzing run, 99.9% line coverage, one runtime dependency, the RFC 9421 and RFC 9530 examples, the ml-dsa-87 conformance vector, an HPKE vector, HMAC and HKDF vectors, round trips over a socket, over HTTP/2 and from Chrome, tampering and replay rejected, rotation of every kind of key tested, timing measured on five operations, public API pinned by a snapshot, wire format 1 frozen with recorded exchanges. Not yet: independent review of the composition, registered identifiers, a second implementation, HTTP/3, deployed proxies and other browsers, Flutter on devices, forward secrecy.](https://raw.githubusercontent.com/EduardoYamauchi/http_pq/main/doc/images/evidence-dark.png)
 
 [doc/SECURITY_REVIEW.md](doc/SECURITY_REVIEW.md) lists what was checked and
 17 known risks. To report a problem, see [SECURITY.md](SECURITY.md).

@@ -5,7 +5,7 @@ independent audit. Its purpose is to say plainly what was checked, what is
 known to be weak and what is left to the application, so that a reviewer
 can start from the real picture.
 
-Last updated: 2026-12-11, for version 1.1.0.
+Last updated: 2026-12-11, for version 1.2.0.
 
 Version 1.0.0 promises a stable API and a frozen wire format and nothing
 else. It was released with every risk below in the state the table
@@ -71,7 +71,7 @@ materializes in a typical use.
 | R-01 | No independent review of the design or the code | High | Open |
 | R-02 | Metadata is signed but not sealed | High | By design, documented |
 | R-03 | No forward secrecy for sealed content | High | By design, documented |
-| R-04 | Key distribution, rotation and revocation are left to the application | High | By design, documented |
+| R-04 | Key distribution, rotation and revocation are left to the application | High | By design, documented. Old and new keys can be held side by side since 1.2.0 |
 | R-05 | In a browser, the pinned keys arrive over the TLS this package does not trust | High | Documented |
 | R-06 | Unregistered identifiers, and a frozen format with one implementation | Medium | Format frozen in 1.0.0. Identifiers unregistered |
 | R-07 | Replay protection depends on the nonce store and on clocks | Medium | Documented |
@@ -131,6 +131,18 @@ gone, and the package cannot notice.
 A client key that leaks is revoked by removing it from the server's table,
 which the application has to do. Seeds are not encrypted by this package.
 Protect them with the platform key store or with file permissions.
+
+Rotation. Since 1.2.0 each of the three kinds of key can be replaced with
+the old and the new one accepted side by side: the server holds several
+client keys by name and several sealing keys by number, as before, and a
+client can now hold several server signing keys by the name the server
+signs under (`serverPublicKeys`). A response must then name a key the
+client holds and verify under it. The tests of `test/key_rotation_test.dart`
+cover each case, and the rejection once an old key is removed. When to
+rotate, how to hand out the new public keys and when to delete old seeds
+stay with the application. Rotation does not give forward secrecy (R-03):
+it bounds what one leaked sealing seed opens to the traffic of its period,
+if the old seed is deleted.
 
 ### R-05 Browsers
 
@@ -250,6 +262,12 @@ response, 1.82 for HMAC and 0.70 for the HPKE key schedule. The control
 was flagged in every run, between 2,142 and 2,779. The HKDF case gave
 0.94, 2.26 and -1.17 and the HPKE case 0.70, -0.57 and 0.31, so the sign
 did not stay positive as it did on 2026-12-04.
+
+Three runs for 1.2.0 the same morning, whose code differs only in how the
+client picks the key of the server, flagged nothing either. The largest
+|t| was 2.00 for opening a sealed response, 1.93 for the comparison, 1.90
+for the HPKE key schedule, 1.04 for HKDF and 0.73 for HMAC. The control
+was flagged in every run, between 2,652 and 6,450.
 
 On 2026-12-04 the code that sees a seed, a shared secret or a key derived
 from one was read for four things: a branch, a table index, a division or

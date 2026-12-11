@@ -45,7 +45,10 @@ final class PqClient {
   /// the server knows its public key.
   ///
   /// [serverPublicKey] is the ML-DSA-87 public key that responses must
-  /// verify under.
+  /// verify under. To rotate the signing key of the server, give
+  /// [serverPublicKeys] instead: the public keys the client accepts, by the
+  /// name under which the server signs. A response must then name one of
+  /// them in its `keyid` and verify under it. Give exactly one of the two.
   ///
   /// [serverSealingPublicKey] is the ML-KEM-1024 public key of the server.
   /// When it is given, the content of every request is sealed for it, and
@@ -62,13 +65,17 @@ final class PqClient {
   /// of `dart:io` where that exists and `fetch` in a browser. [clock]
   /// replaces the system clock in tests.
   ///
-  /// Throws [ArgumentError] if a key has the wrong length, if the sealing
+  /// Throws [ArgumentError] if a key has the wrong length, if neither or
+  /// both of [serverPublicKey] and [serverPublicKeys] are given, if
+  /// [serverPublicKeys] is empty or holds a name that is not a valid key
+  /// name, if the sealing
   /// key fails the check that FIPS 203 requires of an encapsulation key, or
   /// if an argument is out of range.
   PqClient({
     required PqSigningKey signingKey,
     required String keyId,
-    required Uint8List serverPublicKey,
+    Uint8List? serverPublicKey,
+    Map<String, Uint8List>? serverPublicKeys,
     Uint8List? serverSealingPublicKey,
     int sealingKeyId = 0,
     Duration validity = const Duration(seconds: 60),
@@ -77,7 +84,15 @@ final class PqClient {
     DateTime Function()? clock,
   }) : _signingKey = signingKey,
        _keyId = keyId,
-       _serverPublicKey = Uint8List.fromList(serverPublicKey),
+       _serverPublicKey = serverPublicKey == null
+           ? null
+           : Uint8List.fromList(serverPublicKey),
+       _serverPublicKeys = serverPublicKeys == null
+           ? null
+           : {
+               for (final MapEntry(:key, :value) in serverPublicKeys.entries)
+                 key: Uint8List.fromList(value),
+             },
        _serverSealingPublicKey = serverSealingPublicKey == null
            ? null
            : Uint8List.fromList(serverSealingPublicKey),
@@ -87,12 +102,38 @@ final class PqClient {
        _transport = transport,
        _clock = clock ?? DateTime.now {
     checkKeyId(keyId);
-    if (serverPublicKey.length != PqSigningKey.publicKeyLength) {
+    if ((serverPublicKey == null) == (serverPublicKeys == null)) {
+      throw ArgumentError(
+        'Give exactly one of serverPublicKey and serverPublicKeys',
+      );
+    }
+    if (serverPublicKey != null &&
+        serverPublicKey.length != PqSigningKey.publicKeyLength) {
       throw ArgumentError.value(
         serverPublicKey.length,
         'serverPublicKey',
         'Must be ${PqSigningKey.publicKeyLength} bytes long',
       );
+    }
+    if (serverPublicKeys != null) {
+      if (serverPublicKeys.isEmpty) {
+        throw ArgumentError.value(
+          serverPublicKeys,
+          'serverPublicKeys',
+          'Must hold at least one key',
+        );
+      }
+      serverPublicKeys.forEach((id, key) {
+        checkKeyId(id);
+        if (key.length != PqSigningKey.publicKeyLength) {
+          throw ArgumentError.value(
+            key.length,
+            'serverPublicKeys',
+            'The key of $id must be ${PqSigningKey.publicKeyLength} bytes '
+                'long',
+          );
+        }
+      });
     }
     if (serverSealingPublicKey != null) {
       if (serverSealingPublicKey.length != PqSealingKey.publicKeyLength) {
@@ -131,7 +172,8 @@ final class PqClient {
 
   final PqSigningKey _signingKey;
   final String _keyId;
-  final Uint8List _serverPublicKey;
+  final Uint8List? _serverPublicKey;
+  final Map<String, Uint8List>? _serverPublicKeys;
   final Uint8List? _serverSealingPublicKey;
   final int _sealingKeyId;
   final Duration _validity;
@@ -221,6 +263,7 @@ final class PqClient {
       PqRequest(request.method, request.uri, headers: headers, body: body),
       keys,
       _serverPublicKey,
+      _serverPublicKeys,
       _clockSkew,
       _clock,
     );
@@ -272,6 +315,7 @@ final class PqExchange {
     this.request,
     this._keys,
     this._serverPublicKey,
+    this._serverPublicKeys,
     this._clockSkew,
     this._clock,
   );
@@ -281,7 +325,8 @@ final class PqExchange {
   final PqRequest request;
 
   final ResponseKeys? _keys;
-  final Uint8List _serverPublicKey;
+  final Uint8List? _serverPublicKey;
+  final Map<String, Uint8List>? _serverPublicKeys;
   final Duration _clockSkew;
   final DateTime Function() _clock;
 
@@ -321,12 +366,14 @@ final class PqExchange {
       now: secondsSinceEpoch(_clock),
       clockSkew: _clockSkew,
     );
-    verifySignature(
-      signature,
-      _serverPublicKey,
-      request: request,
-      response: wire,
-    );
+    final serverKey = _serverPublicKey ?? _serverPublicKeys![signature.keyId];
+    if (serverKey == null) {
+      throw const PqException(
+        PqFailure.unknownKey,
+        'The response names a key of the server that is not configured.',
+      );
+    }
+    verifySignature(signature, serverKey, request: request, response: wire);
     verifyContentDigest(wire.headers['content-digest'], wire.body);
 
     final headers = <String, String>{

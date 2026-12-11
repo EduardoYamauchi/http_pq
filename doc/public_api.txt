@@ -23,7 +23,7 @@ final class PqAcceptedRequest
   bool get sealed
 
 final class PqClient
-  PqClient({required PqSigningKey signingKey, required String keyId, required Uint8List serverPublicKey, Uint8List? serverSealingPublicKey, int sealingKeyId = 0, Duration validity = const Duration(seconds: 60), Duration clockSkew = const Duration(seconds: 60), PqTransport? transport, DateTime Function()? clock})
+  PqClient({required PqSigningKey signingKey, required String keyId, Uint8List? serverPublicKey, Map<String, Uint8List>? serverPublicKeys, Uint8List? serverSealingPublicKey, int sealingKeyId = 0, Duration validity = const Duration(seconds: 60), Duration clockSkew = const Duration(seconds: 60), PqTransport? transport, DateTime Function()? clock})
   void close()
   Future<PqResponse> get(Uri uri, {Map<String, String>? headers})
   Future<PqResponse> post(Uri uri, Uint8List body, {Map<String, String>? headers})

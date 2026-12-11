@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.2.0
+
+The wire format is that of 1.0.0.
+
+New:
+
+- Rotation of the signing key of the server. `PqClient` takes
+  `serverPublicKeys`, the server keys it accepts by the name the server
+  signs under, as an alternative to `serverPublicKey`. A response must
+  name one of them in its `keyid` and verify under it. `serverPublicKey`
+  is now optional, and exactly one of the two must be given. With
+  `serverPublicKey` the name is not checked, as before.
+- The README has a section on rotating each of the three kinds of key.
+
+Tests:
+
+- `test/key_rotation_test.dart` replaces each kind of key with the old and
+  the new one accepted side by side, and checks the rejection once the old
+  one is gone.
+- Three more runs of the timing check, none flagged. One benchmark run
+  matched the 1.1.0 numbers of the same day, so the speed tables stay.
+
 ## 1.1.0
 
 The code and the wire format are those of 1.0.0.
